@@ -117,7 +117,6 @@
         qdirstat
         # Daily-updated agent apps from llm-agents.nix (see flake.nix).
         inputs.llm-agents.packages.${pkgs.system}.claude-code
-        inputs.llm-agents.packages.${pkgs.system}.codex
         inputs.kimi-code.packages.${pkgs.system}.kimi-code
         ghidra
         unstable.jdk21

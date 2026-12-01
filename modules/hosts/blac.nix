@@ -8,6 +8,7 @@
       config,
       pkgs,
       lib,
+      inputs,
       ...
     }:
     let
@@ -16,6 +17,9 @@
     lib.mkIf (config.noughty.host.name == "blac") {
       # Shared desktop baseline lives in modules/desktop.nix, gated on
       # noughty.host.is.nixosDesktop.
+      home-manager.users.phonkd.home.packages = [
+        inputs.llm-agents.packages.${pkgs.system}.codex
+      ];
 
       # blac is mouse-only: undo the shared 0.25 Hyprland scroll factor (tuned
       # for z14's touchpad) and the kitty multipliers that compensate for it.
