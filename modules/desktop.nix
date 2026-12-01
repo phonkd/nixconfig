@@ -191,6 +191,11 @@
       # Desktop environment name comes from the registry (noughty.host.desktop);
       # this module is the single place mapping it onto GDM/SDDM etc.
       de = config.noughty.host.desktop;
+      # This package set has its own license policy; allow only Spotify.
+      spotifyPkgs = import inputs.nixpkgs-unstable {
+        inherit (pkgs.stdenv.hostPlatform) system;
+        config.allowUnfreePredicate = pkg: lib.getName pkg == "spotify";
+      };
       betterbirdProfiles = {
         z14 = "18ry4efv.default-default";
         blac = "i7u9sccx.default-default";
@@ -339,7 +344,7 @@
         trayscale
         exfat
         # Stable 1.2.90.451 causes heavy split-lock trapping on z14.
-        inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.spotify
+        spotifyPkgs.spotify
         inputs.spotifast.packages.${pkgs.system}.default
         ipcalc
         virt-viewer
