@@ -8,7 +8,7 @@
 
 {
   flake.homeModules.desktop =
-    { pkgs, ... }:
+    { config, pkgs, ... }:
     {
       home.packages = with pkgs; [
         nicotine-plus
@@ -54,6 +54,7 @@
           ];
         };
       };
+      home.file.".kimi-code/mcp.json".source = config.xdg.configFile."mcp/mcp.json".source;
       programs.claude-code = {
         enable = true;
         package = null;
