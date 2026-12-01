@@ -202,6 +202,14 @@
       betterbirdProfile = betterbirdProfiles.${config.noughty.host.name} or null;
     in
     lib.mkIf config.noughty.host.is.nixosDesktop {
+      # Prebuilt daily agent packages; without this Nix builds their unstable
+      # toolchain from source.
+      nix.settings = {
+        extra-substituters = [ "https://cache.numtide.com" ];
+        extra-trusted-public-keys = [
+          "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
+        ];
+      };
       home-manager.users.phonkd.home.file = lib.mkIf (betterbirdProfile != null) {
         ".var/app/eu.betterbird.Betterbird/.thunderbird/${betterbirdProfile}/user.js".text =
           builtins.readFile (inputs.betterbird-theme + "/theme/user.js")
