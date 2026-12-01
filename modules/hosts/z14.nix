@@ -96,8 +96,11 @@
         { sops.age.keyFile = "/home/phonkd/.config/sops/age/keys.txt"; }
       ];
 
-      # Keep EasyEffects off while investigating interference with LC3 duplex.
+      # Use a background session process rather than the shared user service.
       home-manager.users.phonkd.services.easyeffects.enable = lib.mkForce false;
+      home-manager.users.phonkd.wayland.windowManager.hyprland.settings.exec-once = [
+        "${lib.getExe pkgs.easyeffects} --hide-window --service-mode"
+      ];
 
       # GPG needs an explicit pinentry path for private-key imports and signing.
       home-manager.users.phonkd.services.gpg-agent.pinentry.package = pkgs.pinentry-curses;
@@ -106,6 +109,7 @@
       # upstream's flake: same release, plus smoke tests, disabled self-updates
       # and the existing Numtide binary cache.
       home-manager.users.phonkd.home.packages = [
+        pkgs.easyeffects
         inputs.llm-agents.packages.${pkgs.system}.kimi-code
       ];
 
