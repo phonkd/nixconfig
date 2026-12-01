@@ -338,7 +338,8 @@
         # in modules/tailnet.nix lets both do it without sudo).
         trayscale
         exfat
-        spotify
+        # Stable 1.2.90.451 causes heavy split-lock trapping on z14.
+        inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.spotify
         inputs.spotifast.packages.${pkgs.system}.default
         ipcalc
         virt-viewer
