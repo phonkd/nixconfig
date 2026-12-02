@@ -113,6 +113,23 @@
         inputs.llm-agents.packages.${pkgs.system}.kimi-code
       ];
 
+      # Desktop self-updates, so keep its official AppImage outside the Nix store.
+      programs.appimage = {
+        enable = true;
+        binfmt = true;
+      };
+      home-manager.users.phonkd.xdg.desktopEntries.kimi-code = {
+        name = "Kimi Code";
+        genericName = "AI Coding Agent";
+        icon = "kimi-code";
+        exec = "/home/phonkd/Applications/KimiCode-linux-x86_64.AppImage";
+        terminal = false;
+        categories = [
+          "Development"
+          "IDE"
+        ];
+      };
+
       # projectM 4 matches Spotifast's engine API and fractional fade duration.
       # Esc opens the built-in preset browser/settings. The package has no
       # desktop entry; capture playback through PipeWire's PulseAudio server.
