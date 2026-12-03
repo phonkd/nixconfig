@@ -1,6 +1,6 @@
 Bluetooth: preserve central CIS SDU limits on establishment
 
-Local experimental fix, rebased onto Linux 7.3.1 (first written against 6.18.57).
+Local experimental fix, rebased onto Linux 7.3.7 (first written against 6.18.57).
 
 The central supplies Max_SDU_C_To_P and Max_SDU_P_To_C through LE Set CIG
 Parameters, using conn->iso_qos. LE CIS Established instead reports Max_PDU
