@@ -136,9 +136,8 @@
       url = "github:youwen5/zen-browser-flake";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # v0.13.2 includes the title-bar translation fix and passes upstream Nix CI.
     # Keep upstream's nixpkgs and Rust toolchain pins for the desktop client.
-    spotifast.url = "github:crmne/spotifast/v0.13.2";
+    spotifast.url = "github:crmne/spotifast/v0.17.3";
     try-rs = {
       url = "github:phonkd/try-rs";
       inputs.nixpkgs.follows = "nixpkgs";
