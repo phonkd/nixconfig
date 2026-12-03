@@ -1498,22 +1498,6 @@
     },
     "nixpkgs_13": {
       "locked": {
-        "lastModified": 1795761588,
-        "narHash": "sha256-lyvlcjA/bJySrgwKiEoIYFNkDJM6aOck6/9gGRm9He4=",
-        "owner": "NixOS",
-        "repo": "nixpkgs",
-        "rev": "78cc855faf4382e44b781c23bf9f456b924ef0e2",
-        "type": "github"
-      },
-      "original": {
-        "owner": "NixOS",
-        "ref": "nixos-unstable",
-        "repo": "nixpkgs",
-        "type": "github"
-      }
-    },
-    "nixpkgs_14": {
-      "locked": {
         "lastModified": 1744536153,
         "narHash": "sha256-awS2zRgF4uTwrOKwwiJcByDzDOdo3Q1rPZbiHQg/N38=",
         "owner": "NixOS",
@@ -1838,7 +1822,6 @@
         "simple-nixos-mailserver": "simple-nixos-mailserver",
         "slop-trove": "slop-trove",
         "sops-nix": "sops-nix",
-        "spotifast": "spotifast",
         "try-rs": "try-rs",
         "vicinae-extensions": "vicinae-extensions",
         "wrapper-modules": "wrapper-modules",
@@ -1848,28 +1831,7 @@
     },
     "rust-overlay": {
       "inputs": {
-        "nixpkgs": [
-          "spotifast",
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1795860178,
-        "narHash": "sha256-ohgonNy3+RvquNpQVDOiI7lanO246mw1qZ/RaBIXUFE=",
-        "owner": "oxalica",
-        "repo": "rust-overlay",
-        "rev": "f88aa8dea8f4136a0897fd7baddb3a07481f29f6",
-        "type": "github"
-      },
-      "original": {
-        "owner": "oxalica",
-        "repo": "rust-overlay",
-        "type": "github"
-      }
-    },
-    "rust-overlay_2": {
-      "inputs": {
-        "nixpkgs": "nixpkgs_14"
+        "nixpkgs": "nixpkgs_13"
       },
       "locked": {
         "lastModified": 1769742225,
@@ -1984,26 +1946,6 @@
       "original": {
         "owner": "Mic92",
         "repo": "sops-nix",
-        "type": "github"
-      }
-    },
-    "spotifast": {
-      "inputs": {
-        "nixpkgs": "nixpkgs_13",
-        "rust-overlay": "rust-overlay"
-      },
-      "locked": {
-        "lastModified": 1795971226,
-        "narHash": "sha256-vWzI8anVhhBqjB9/djYZ4B3u2aB9XIqgNPz3TIYvzVI=",
-        "owner": "crmne",
-        "repo": "spotifast",
-        "rev": "4510aef66627952600a66d7f80cf434c5ec329a8",
-        "type": "github"
-      },
-      "original": {
-        "owner": "crmne",
-        "ref": "v0.17.3",
-        "repo": "spotifast",
         "type": "github"
       }
     },
@@ -2242,7 +2184,7 @@
         "nixpkgs": [
           "nixpkgs"
         ],
-        "rust-overlay": "rust-overlay_2"
+        "rust-overlay": "rust-overlay"
       },
       "locked": {
         "lastModified": 1778700153,

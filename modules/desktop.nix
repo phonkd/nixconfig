@@ -193,6 +193,33 @@
         inherit (pkgs.stdenv.hostPlatform) system;
         config.allowUnfreePredicate = pkg: lib.getName pkg == "spotify";
       };
+      spotifastVersion = "0.17.3";
+      spotifastSrc = pkgs.fetchurl {
+        url = "https://github.com/crmne/spotifast/releases/download/v${spotifastVersion}/spotifast-${spotifastVersion}-x86_64.AppImage";
+        hash = "sha256-pd8/UyyBBfuRzML07zqbsVWLh2yrFar9eQ43gzaf5Ds=";
+      };
+      spotifastExtracted = pkgs.appimageTools.extract {
+        pname = "spotifast";
+        version = spotifastVersion;
+        src = spotifastSrc;
+      };
+      spotifast = pkgs.appimageTools.wrapType2 {
+        pname = "spotifast";
+        version = spotifastVersion;
+        src = spotifastSrc;
+        runScript = "appimage-exec.sh -w ${spotifastExtracted} --";
+        extraPkgs = ps: with ps; [
+          alsa-lib
+          pipewire
+          stdenv.cc.cc.lib
+        ];
+        extraInstallCommands = ''
+          install -Dm444 ${spotifastExtracted}/spotifast.desktop \
+            $out/share/applications/spotifast.desktop
+          install -Dm444 ${spotifastExtracted}/spotifast.svg \
+            $out/share/icons/hicolor/scalable/apps/spotifast.svg
+        '';
+      };
       betterbirdProfiles = {
         z14 = "18ry4efv.default-default";
         blac = "i7u9sccx.default-default";
@@ -350,7 +377,7 @@
         exfat
         # Stable 1.2.90.451 causes heavy split-lock trapping on z14.
         spotifyPkgs.spotify
-        inputs.spotifast.packages.${pkgs.system}.default
+        spotifast
         ipcalc
         virt-viewer
         home-manager
