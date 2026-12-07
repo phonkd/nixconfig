@@ -12,7 +12,7 @@ their current proxy routing and internal ADFS access.
 
 Use each app's native proxy configuration: append `network.proxy.type = 0` to
 Betterbird's managed profile preferences on work desktops, and set Teams'
-system configuration to `proxyServer = "direct://"`. Keep the shared sing-box
+system configuration to `network.proxyServer = "direct://"`. Keep the shared sing-box
 rules and session proxy variables intact. Teams merges its system configuration
 with existing user settings, preserving the configured user agent.
 
@@ -26,7 +26,7 @@ with existing user settings, preserving the configured user agent.
 
 Both changed Nix modules parse cleanly. The blac build and switch succeeded;
 the installed Betterbird `user.js` sets `network.proxy.type` to `0` and
-`/etc/teams-for-linux/config.json` sets `proxyServer` to `direct://`. The shared
+`/etc/teams-for-linux/config.json` sets `network.proxyServer` to `direct://`. The shared
 sing-box configuration is byte-identical to the previous configuration.
 Interactive login remains for the user after restarting the apps.
 
