@@ -47,6 +47,7 @@
         self.homeModules.gui
         self.homeModules.linux-gui-session
         self.homeModules.hyprland-session
+        self.homeModules.hyprland-whichkey
         self.homeModules.gaming
         self.homeModules.chat
         self.homeModules.docs
