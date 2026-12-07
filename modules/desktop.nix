@@ -95,15 +95,17 @@
       imports = [ inputs.rea-flake.homeManagerModules.default ];
       programs.rea.enable = true;
 
-      # REA MCP server, picked up by Claude Code and opencode through
-      # programs.mcp. Codex keeps its own mutable config.toml. The rea wrapper
-      # already defaults GHIDRA_INSTALL_DIR/JAVA_HOME to Ghidra 12.1 + JDK 21.
+      # REA MCP server declaration, picked up by Claude Code and opencode through
+      # programs.mcp when enabled. Codex keeps its own mutable config.toml. The rea
+      # wrapper already defaults GHIDRA_INSTALL_DIR/JAVA_HOME to Ghidra 12.1 + JDK 21.
+      # Keep the large tool catalog out of agent contexts unless explicitly enabled.
       programs.mcp = {
         enable = true;
         servers.rea = {
           command = lib.getExe config.programs.rea.package;
           args = [ "mcp" ];
           env.REA_JADX_MCP_JAR = "${jadxMcpJar}";
+          enabled = false;
         };
       };
       programs.claude-code.enableMcpIntegration = true;

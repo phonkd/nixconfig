@@ -25,6 +25,10 @@
         # is a *system* service (`nixosModules.proxy`, enabled below), so
         # `homeModules.proxy` stays darwin-only and reached by one path.
       ];
+      programs.mcp.servers = {
+        checkmk.enabled = false;
+        servicenow.enabled = false;
+      };
     };
 
   # Everything that must NOT go through the work proxy.
