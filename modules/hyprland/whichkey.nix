@@ -38,6 +38,7 @@
           exec-once = [ "${lib.getExe' quickshell "qs"} -p ${overlay} -d" ];
           bindn = [
             ", Super_L, exec, ${driver} 64"
+            ", Alt_L, exec, ${driver} 8"
             "SUPER, Shift_L, exec, ${driver} 65"
             "SUPER, Control_L, exec, ${driver} 68"
             "SUPER, Alt_L, exec, ${driver} 72"
@@ -45,9 +46,6 @@
             "SUPER SHIFT, Alt_L, exec, ${driver} 73"
             "SUPER CTRL, Shift_L, exec, ${driver} 69"
             "SUPER ALT, Shift_L, exec, ${driver} 73"
-            # Swiss ch/de: ? is Shift+apostrophe, immediately right of 0.
-            "ALT SHIFT, apostrophe, exec, ${driver} 8"
-            "SUPER SHIFT, apostrophe, exec, ${driver} 64"
           ];
           bindrn = [
             "SUPER SHIFT, Shift_L, exec, ${driver} 64"
@@ -55,8 +53,8 @@
             "SUPER ALT, Alt_L, exec, ${driver} 64"
             "SUPER, Super_L, exec, ${driver} 0"
             ", Super_L, exec, ${driver} 0"
-            "ALT SHIFT, apostrophe, exec, ${driver} 0"
-            "SUPER SHIFT, apostrophe, exec, ${driver} 0"
+            "ALT, Alt_L, exec, ${driver} 0"
+            ", Alt_L, exec, ${driver} 0"
           ];
         };
       };
