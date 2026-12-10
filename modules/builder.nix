@@ -147,6 +147,7 @@ let
   # plans/clan-lol-migration.md moves them over one at a time; both paths get
   # the identical module list (nixosModulesFor / darwinModulesFor).
   clanHosts = [
+    "205-builder"
     "203-media"
     "ext-mail"
     "observability"

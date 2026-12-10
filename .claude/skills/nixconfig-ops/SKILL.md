@@ -23,12 +23,12 @@ deploy --list         # show deployable hosts
 ```
 
 - **Nodes** (opt in via `deploy.hostname` in `lib/registry.nix`): `201-mono`,
-  `203-media`, `observability`, `ext-mail`. Short alias = the numeric prefix
-  (`201`), full name also works.
-- **Agent VMs use the separate `phonkd/agent-vms` flake**, not this wrapper.
+  `203-media`, `205-builder`, `observability`, `ext-mail`. Short alias = the
+  numeric prefix (`201`), full name also works.
+- **204-agent uses the separate `phonkd/agent-vms` flake**, not this wrapper.
   From `~/git/agent-vms`, deploy with
-  `nix run github:serokell/deploy-rs -- --skip-checks .#agent` or `.#builder`.
-  Hermes rebuilds 204 locally with
+  `nix run github:serokell/deploy-rs -- --skip-checks .#agent`. Hermes rebuilds
+  it locally with
   `sudo -n nixos-rebuild switch --flake /var/lib/hermes/workspace/agent-vms#204-agent`.
 - **`ext-mail` is the one node NOT deployed over the tailnet**, and it needs its
   ssh details spelled out, because its sshd is the hetzner-vm one on :5432 and

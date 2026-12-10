@@ -1,7 +1,7 @@
 # Extract the agent VMs into their own flake
 
 **Repo(s):** `nixconfig`, new private `phonkd/agent-vms`, live checkout on `204-agent`  
-**Status:** done
+**Status:** in-progress
 
 ## Goal
 
@@ -20,6 +20,14 @@ On `204-agent`, a scoped passwordless sudo rule permits `nixos-rebuild`; Hermes 
 - [x] Create a dedicated write deploy key and clone the repo on `204-agent`.
 - [x] Remove the two host registry entries from `nixconfig` and update its operator guidance.
 - [x] Validate syntax, rebuild `204-agent`, deploy `205-builder`, verify services and SSH, then push.
+
+## Follow-up: return the shared builder
+
+Only `204-agent` belongs in `agent-vms`. `205-builder` is shared fleet infrastructure, so restore its registry entry and host module here and remove it from the standalone flake. Deploy it from `nixconfig`; do not rebuild or otherwise change 204.
+
+- [ ] Restore `205-builder` in `nixconfig` and update operator guidance.
+- [ ] Remove `205-builder` and its deploy instructions from `agent-vms`.
+- [ ] Deploy 205 from `nixconfig`, verify remote builds, and push `agent-vms`.
 
 ## Open decisions
 
