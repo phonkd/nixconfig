@@ -37,24 +37,12 @@
         wayland.windowManager.hyprland.settings = {
           exec-once = [ "${lib.getExe' quickshell "qs"} -p ${overlay} -d" ];
           bindn = [
-            ", Super_L, exec, ${driver} 64"
-            ", Alt_L, exec, ${driver} 8"
-            "SUPER, Shift_L, exec, ${driver} 65"
-            "SUPER, Control_L, exec, ${driver} 68"
-            "SUPER, Alt_L, exec, ${driver} 72"
-            "SUPER SHIFT, Control_L, exec, ${driver} 69"
-            "SUPER SHIFT, Alt_L, exec, ${driver} 73"
-            "SUPER CTRL, Shift_L, exec, ${driver} 69"
-            "SUPER ALT, Shift_L, exec, ${driver} 73"
+            "SUPER, apostrophe, exec, ${driver} 64"
+            "ALT, apostrophe, exec, ${driver} 8"
           ];
           bindrn = [
-            "SUPER SHIFT, Shift_L, exec, ${driver} 64"
-            "SUPER CTRL, Control_L, exec, ${driver} 64"
-            "SUPER ALT, Alt_L, exec, ${driver} 64"
-            "SUPER, Super_L, exec, ${driver} 0"
-            ", Super_L, exec, ${driver} 0"
-            "ALT, Alt_L, exec, ${driver} 0"
-            ", Alt_L, exec, ${driver} 0"
+            "SUPER, apostrophe, exec, ${driver} 0"
+            "ALT, apostrophe, exec, ${driver} 0"
           ];
         };
       };

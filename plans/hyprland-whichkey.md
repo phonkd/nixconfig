@@ -3,7 +3,7 @@
 **Repo(s):** nixconfig   **Status:** done
 
 ## Goal
-Run hypr-whichkey persistently on Hyprland. Holding Alt shows Alt-only shortcuts and holding Win shows Win-only shortcuts; releasing the modifier hides the overlay. These modifier holds are the only ways to open the overlay explicitly.
+Run hypr-whichkey persistently on Hyprland. Holding Alt+' shows Alt-only shortcuts and holding Win+' shows Win-only shortcuts; releasing the apostrophe key hides the overlay. These two chords are the only ways to open the overlay explicitly.
 
 ## Approach
 Pin the trialed upstream hypr-whichkey source and run its QML with the Quickshell input already supplied by Caelestia. Add a self-gated Home Manager module, imported with the other NixOS GUI home modules. Make the minimal QML adjustment needed to include Alt-only as well as Super-only bindings, and configure non-consuming hold/release Hyprland bindings.
