@@ -1,7 +1,7 @@
 # Extract the agent VMs into their own flake
 
 **Repo(s):** `nixconfig`, new private `phonkd/agent-vms`, live checkout on `204-agent`  
-**Status:** in-progress
+**Status:** done
 
 ## Goal
 
@@ -19,7 +19,7 @@ On `204-agent`, a scoped passwordless sudo rule permits `nixos-rebuild`; Hermes 
 - [x] Add host configuration, scoped rebuild permission, README, and Hermes workflow instructions.
 - [x] Create a dedicated write deploy key and clone the repo on `204-agent`.
 - [x] Remove the two host registry entries from `nixconfig` and update its operator guidance.
-- [ ] Validate syntax, rebuild `204-agent`, deploy `205-builder`, verify services and SSH, then push.
+- [x] Validate syntax, rebuild `204-agent`, deploy `205-builder`, verify services and SSH, then push.
 
 ## Open decisions
 
