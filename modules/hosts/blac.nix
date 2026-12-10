@@ -13,12 +13,87 @@
     }:
     let
       scaledResolve = "${pkgs.coreutils}/bin/env QT_SCALE_FACTOR=1.25 QT_SCALE_FACTOR_ROUNDING_POLICY=PassThrough ${pkgs.davinci-resolve-studio}/bin/davinci-resolve-studio";
+      kimiCleanupPermissions = pkgs.writeText "kimi-cleanup-permissions.toml" ''
+        [[permission.rules]]
+        decision = "allow"
+        pattern = 'Bash(*([\s\S])rm -rf* **/.build{, *([\s\S])})'
+        reason = "Allow generated .build cleanup, including nested paths and compound commands"
+
+        [[permission.rules]]
+        decision = "allow"
+        pattern = 'Bash(*([\s\S])rm -rf* **/.build-tools{, *([\s\S])})'
+        reason = "Allow generated .build-tools cleanup, including nested paths and compound commands"
+
+        [[permission.rules]]
+        decision = "allow"
+        pattern = 'Bash(*([\s\S])rm -rf* **/.build-venv{, *([\s\S])})'
+        reason = "Allow generated .build-venv cleanup, including nested paths and compound commands"
+
+        [[permission.rules]]
+        decision = "allow"
+        pattern = 'Bash(*([\s\S])rm -rf* **/.charts{, *([\s\S])})'
+        reason = "Allow generated .charts cleanup, including nested paths and compound commands"
+
+        [[permission.rules]]
+        decision = "allow"
+        pattern = 'Bash(*([\s\S])rm -rf* **/charts{, *([\s\S])})'
+        reason = "Allow generated charts cleanup, including nested paths and compound commands"
+
+        [[permission.rules]]
+        decision = "allow"
+        pattern = 'Bash(*([\s\S])rm -rf* **/.devbox{, *([\s\S])})'
+        reason = "Allow generated .devbox cleanup, including nested paths and compound commands"
+
+        [[permission.rules]]
+        decision = "allow"
+        pattern = 'Bash(*([\s\S])rm -rf* **/.venv{, *([\s\S])})'
+        reason = "Allow generated .venv cleanup, including nested paths and compound commands"
+
+        [[permission.rules]]
+        decision = "allow"
+        pattern = 'Bash(*([\s\S])rm -rf* **/.terraform{, *([\s\S])})'
+        reason = "Allow generated .terraform cleanup, including nested paths and compound commands"
+
+        [[permission.rules]]
+        decision = "allow"
+        pattern = 'Bash(*([\s\S])rm -rf* **/.pytest_cache{, *([\s\S])})'
+        reason = "Allow generated .pytest_cache cleanup, including nested paths and compound commands"
+
+        [[permission.rules]]
+        decision = "allow"
+        pattern = 'Bash(*([\s\S])rm -rf* **/.validation{, *([\s\S])})'
+        reason = "Allow generated .validation cleanup, including nested paths and compound commands"
+
+        [[permission.rules]]
+        decision = "allow"
+        pattern = 'Bash(*([\s\S])rm -rf* **/.tmp-*{, *([\s\S])})'
+        reason = "Allow generated .tmp directory cleanup, including nested paths and compound commands"
+
+        [[permission.rules]]
+        decision = "allow"
+        pattern = 'Bash(*([\s\S])rm -rf* **/__pycache__{, *([\s\S])})'
+        reason = "Allow generated __pycache__ cleanup, including nested paths and compound commands"
+
+        [[permission.rules]]
+        decision = "allow"
+        pattern = 'Bash(*([\s\S])rm -rf* **/target{, *([\s\S])})'
+        reason = "Allow generated target cleanup, including nested paths and compound commands"
+      '';
     in
     lib.mkIf (config.noughty.host.name == "blac") {
       # Shared desktop baseline lives in modules/desktop.nix, gated on
       # noughty.host.is.nixosDesktop.
       home-manager.users.phonkd.home.packages = [
         inputs.llm-agents.packages.${pkgs.system}.codex
+        inputs.llm-agents.packages.${pkgs.system}.kimi-code
+      ];
+
+      # Kimi accepts managed rules only as real root-owned files, not the
+      # symlinks environment.etc creates. C+ refreshes the copy on each switch.
+      systemd.tmpfiles.rules = [
+        "d /etc/kimi/code 0755 root root -"
+        "d /etc/kimi/code/config.d 0755 root root -"
+        "C+ /etc/kimi/code/config.d/50-generated-cleanup.toml 0644 root root - ${kimiCleanupPermissions}"
       ];
 
       # blac is mouse-only: undo the shared 0.25 Hyprland scroll factor (tuned

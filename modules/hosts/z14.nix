@@ -105,9 +105,8 @@
       # GPG needs an explicit pinentry path for private-key imports and signing.
       home-manager.users.phonkd.services.gpg-agent.pinentry.package = pkgs.pinentry-curses;
 
-      # Kimi Code stays on this laptop only. Prefer llm-agents' package over
-      # upstream's flake: same release, plus smoke tests, disabled self-updates
-      # and the existing Numtide binary cache.
+      # Prefer llm-agents' package over upstream's flake: same release, plus
+      # smoke tests, disabled self-updates and the existing Numtide binary cache.
       home-manager.users.phonkd.home.packages = [
         pkgs.easyeffects
         inputs.llm-agents.packages.${pkgs.system}.kimi-code
