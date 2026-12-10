@@ -37,8 +37,12 @@ carry `kind`, `platform`, `tags`, `extraModules`.
 |---|---|---|
 | 201-mono | reverse-proxy, homelab-server, observability-sender | tailnet 100.64.0.5; LAN 192.168.3.201. Traefik :443 (api :8080, metrics :8083), homepage :8082, authelia :9091, vaultwarden :8000, paperless :28981, open-webui :11111, syncthing, garage, DNS |
 | 203-media | media-server, gigaplayer-server, observability-sender | tailnet 100.64.0.3; LAN 192.168.1.203 (ens18, default gw) + 192.168.3.203 (ens19, policy-routed table 203). nixflix *arr stack, jellyfin :8096 (NVENC, RTX 3060 Ti passthrough), sabnzbd :8080, slskd :5030, ollama :11434, oCIS :9200, samba shares. nftables firewall: everything open to 192.168.3.201 only |
-| 204-agent | observability-sender | tailnet 100.64.0.1. slop-trove; reaches 203's ollama over 192.168.3.0/24 |
 | observability (Hetzner) | observability-server, headscale coordinator (`hs.phonkd.net`) | tailnet 100.64.0.4 (ssh/deploy ride this). Loki :3100, Mimir :9009, Grafana :3000 served on the tailnet too — the metrics/log data plane moved there when wg-obs (`10.9.0.1`) was retired (`plans/retire-wg-obs.md`) |
+
+`204-agent` and `205-builder` live in the private standalone `phonkd/agent-vms`
+flake. It imports shared modules and encrypted secrets from this repository; do
+not add those hosts back to the registry. Hermes maintains them from
+`/var/lib/hermes/workspace/agent-vms` on 204.
 
 ## Exposing an app: the phonkds.modules registry
 

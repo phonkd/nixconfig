@@ -5,8 +5,8 @@
   # reverse-proxy section: registers hermes-dashboard in phonkds.modules so
   #   Traefik on 201-mono routes hermes.w.phonkd.net → 192.168.3.204:9119.
   #
-  # 204-agent section: runs the dashboard process + restricts port 9119 in
-  #   the firewall to traffic from 201-mono (192.168.3.201) only.
+  # 204-agent section (imported by the standalone agent-vms flake): runs the
+  #   dashboard process + restricts port 9119 to 201-mono (192.168.3.201).
   #   Auth: username in settings; bcrypt password hash read from
   #   sops secret "hermes-dashboard-pw-hash" and injected into config.yaml
   #   at activation time (keeps plaintext password out of the nix store).

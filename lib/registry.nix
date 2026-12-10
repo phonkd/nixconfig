@@ -193,47 +193,8 @@
       ];
   };
 
-  "204-agent" = {
-    kind = "server";
-    platform = "x86_64-linux";
-    formFactor = null;
-    desktop = null;
-    tags = [
-      "vm"
-      "observability-sender"
-    ];
-    username = "phonkd";
-    deploy.hostname = "100.64.0.1"; # tailnet
-
-    extraModules =
-      { self, inputs }:
-      [
-        self.nixosModules.oldblac-vm
-        self.nixosModules."204-agent"
-        inputs.hermes-agent.nixosModules.default
-        inputs.slop-trove.nixosModules.default
-      ];
-  };
-
-  "205-builder" = {
-    kind = "server";
-    platform = "x86_64-linux";
-    formFactor = null;
-    desktop = null;
-    tags = [
-      "vm"
-      "observability-sender"
-    ];
-    username = "phonkd";
-    deploy.hostname = "100.64.0.2"; # tailnet
-
-    extraModules =
-      { self, inputs }:
-      [
-        self.nixosModules.oldblac-vm
-        self.nixosModules."205-builder"
-      ];
-  };
+  # 204-agent and 205-builder live in the standalone phonkd/agent-vms flake.
+  # Shared modules and encrypted secrets still come from this repository.
 
   "Eliss-MacBook-Pro" = {
     kind = "computer";
