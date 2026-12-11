@@ -34,8 +34,11 @@ credentials remain only on `206-dev`; the Android app receives no credentials.
   service and daily timer on `206-dev`.
 - Read a dev-only Garage key and dedicated Google Play credentials from
   `/home/phonkd/.config/apkmirror/s3.env` on `206-dev`; the user-only file is
-  provisioned outside the Nix store. Google authentication and a real download
-  remain before new targets can be acquired automatically.
+  provisioned outside the Nix store. Add `GOOGLE_PLAY_EMAIL` and the long-lived
+  `GOOGLE_PLAY_AAS_TOKEN` there, then test a real Google download. No restart or
+  redeployment is needed for the credential-only change. See the **Continuation
+  runbook — current handoff** section in `/home/phonkd/work/tries/apkmirror/PLAN.md`
+  for exact token-exchange and verification steps.
 - Create the bucket, website access and least-privilege key with Garage's native
   CLI because the Garage NixOS module has no declarative bucket/key options.
 - Do not alter the existing `public`, Loki or Mimir buckets.
