@@ -40,7 +40,9 @@ rebuild. z14 already runs 1.106.3.
 
 Headscale 0.29.6 causes Tailscale 1.106 clients to attempt hybrid handshakes
 with older peers that cannot answer them. Do not deploy clients before the
-coordinator. A package activation restarts `tailscaled`, so use
+coordinator. The 203 rollout also selects Seerr 3.5.2 from unstable because
+its current nixflix module rejects the older stable package. A package
+activation restarts `tailscaled`, so use
 `deploy <host> --hostname <LAN-or-public-IP>` (plus ext-mail's documented SSH
 options), never the tailnet address. Back out by redeploying the preceding
 committed generation/input pin if connectivity or service checks regress.
