@@ -1,6 +1,6 @@
 # Morphe APK mirror
 
-**Repo(s):** `apkmirror`, `nixconfig`   **Status:** done
+**Repo(s):** `apkmirror`, `nixconfig`   **Status:** in progress — Google authentication remains
 
 ## Goal
 
@@ -19,7 +19,10 @@ exact Morphe patch release, keeps every stable and experimental target for
 downloads universal, ARM64 or x86_64 original APKs, validates
 package/version/signature, uploads content-addressed objects, publishes the
 manifest last, and cleans only unreferenced objects below those package
-prefixes. The Android helper implements Morphe's existing download-helper
+prefixes. Existing historical APKs are validated one-time imports. New missing
+targets are acquired only from Google Play using ARM64 and x86_64 device profiles;
+Google does not serve arbitrary old versions, and there is no APKMirror/APKPure
+fallback. The Android helper implements Morphe's existing download-helper
 contract; Morphe Manager is not forked.
 
 Garage serves anonymous reads through its existing website endpoint. S3 write
@@ -29,8 +32,10 @@ credentials remain only on `206-dev`; the Android app receives no credentials.
 
 - Add a homelab module for the synchronizer package, S3 environment, systemd
   service and daily timer on `206-dev`.
-- Read a dev-only Garage key from `/home/phonkd/.config/apkmirror/s3.env` on
-  `206-dev`; the user-only file is provisioned outside the Nix store.
+- Read a dev-only Garage key and dedicated Google Play credentials from
+  `/home/phonkd/.config/apkmirror/s3.env` on `206-dev`; the user-only file is
+  provisioned outside the Nix store. Google authentication and a real download
+  remain before new targets can be acquired automatically.
 - Create the bucket, website access and least-privilege key with Garage's native
   CLI because the Garage NixOS module has no declarative bucket/key options.
 - Do not alter the existing `public`, Loki or Mimir buckets.
