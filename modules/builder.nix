@@ -75,6 +75,7 @@ let
     homelab-ocis
     homelab-immich
     homelab-garage
+    homelab-apk-mirror
     docs-server # AFFiNE; routing on "reverse-proxy", workload on "media-server"
     homelab-hermes
 
@@ -247,8 +248,7 @@ in
     # per-host allowUnfreePredicate blocks). Also avoids clan looking up a
     # riscv64-linux perSystem that `systems` doesn't define.
     pkgsForSystem = _: null;
-    machines =
-      lib.mapAttrs mkClanMachine clanEntries // lib.mapAttrs mkClanDarwin clanDarwinEntries;
+    machines = lib.mapAttrs mkClanMachine clanEntries // lib.mapAttrs mkClanDarwin clanDarwinEntries;
     inventory.machines =
       lib.mapAttrs (_: inventoryOf) clanEntries
       // lib.mapAttrs (_: e: inventoryOf e // { machineClass = "darwin"; }) clanDarwinEntries;

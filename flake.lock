@@ -1826,7 +1826,8 @@
         "vicinae-extensions": "vicinae-extensions",
         "wrapper-modules": "wrapper-modules",
         "wutchatwusdat": "wutchatwusdat",
-        "zen-browser": "zen-browser"
+        "zen-browser": "zen-browser",
+        "apkmirror": "apkmirror"
       }
     },
     "rust-overlay": {
@@ -2419,6 +2420,19 @@
         "owner": "youwen5",
         "repo": "zen-browser-flake",
         "type": "github"
+      }
+    },
+    "apkmirror": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796983460,
+        "narHash": "sha256-+gsbUkRecuWjq2fkj7FbmBSi619mylsnpJqpMA90bGQ=",
+        "path": "/home/phonkd/work/tries/apkmirror",
+        "type": "path"
+      },
+      "original": {
+        "path": "/home/phonkd/work/tries/apkmirror",
+        "type": "path"
       }
     }
   },

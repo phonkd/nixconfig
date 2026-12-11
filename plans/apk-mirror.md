@@ -1,0 +1,51 @@
+# Morphe APK mirror
+
+**Repo(s):** `apkmirror`, `nixconfig`   **Status:** in-progress
+
+## Goal
+
+Keep original YouTube and YouTube Music APKs for every target declared by the
+current stable Morphe patch release in a new Garage S3 bucket. Serve a public
+manifest and immutable APK objects to a dedicated Morphe download-helper APK.
+Remove objects when no current manifest entry references them.
+
+## Approach
+
+The `apkmirror` repository owns a headless Python synchronizer and a minimal
+Android download helper. The synchronizer reads `patches-list.json` from the
+exact Morphe patch release, restricts packages to `com.google.android.youtube`
+and `com.google.android.apps.youtube.music`, downloads original APKs, validates
+package/version/signature, uploads content-addressed objects, publishes the
+manifest last, and cleans only unreferenced objects below those package
+prefixes. The Android helper implements Morphe's existing download-helper
+contract; Morphe Manager is not forked.
+
+Garage serves anonymous reads through its existing website endpoint. S3 write
+credentials remain only on `206-dev`; the Android app receives no credentials.
+
+## Nix changes
+
+- Add a homelab module for the synchronizer package, S3 environment, state
+  directory, systemd service and daily timer on `206-dev`.
+- Read a dev-only Garage key from `/home/phonkd/.config/apkmirror/s3.env` on
+  `206-dev`; the user-only file is provisioned outside the Nix store.
+- Create the bucket, website access and least-privilege key with Garage's native
+  CLI because the Garage NixOS module has no declarative bucket/key options.
+- Do not alter the existing `public`, Loki or Mimir buckets.
+
+## Verification
+
+- Run Python syntax and behavior checks against local fixtures/fake S3.
+- Exercise exact-version provider resolution and APK validation without
+  publishing unverified files.
+- Build the Android helper and inspect its manifest for protocol v3 support.
+- Evaluate the affected NixOS configuration and inspect the generated units.
+- After deployment, create the Garage resources, run one sync, download the
+  manifest and an APK through the public endpoint, and verify obsolete-object
+  cleanup with a dry run before deletion.
+
+## Rollout
+
+Commit only when explicitly requested. Deploy only when explicitly requested.
+Existing dirty files, including `flake.lock` and `result`, are not part of this
+change.

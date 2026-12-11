@@ -4,7 +4,14 @@
   ...
 }:
 {
-  flake.nixosModules."homelab-garage" = { config, pkgs, lib, noughtyLib, ... }:
+  flake.nixosModules."homelab-garage" =
+    {
+      config,
+      pkgs,
+      lib,
+      noughtyLib,
+      ...
+    }:
     lib.mkIf (noughtyLib.hostHasTag "homelab-server") {
       phonkds.modules = {
         s3-public = {
@@ -35,6 +42,16 @@
           traefik = {
             enable = true;
             domain = "api.s3.w.phonkd.net";
+            ipfilter = true;
+          };
+        };
+        s3-apk-mirror = {
+          ip = "127.0.0.1";
+          port = 3902;
+          dashboard.enable = false;
+          traefik = {
+            enable = true;
+            domain = "morphe-apks.s3.w.phonkd.net";
             ipfilter = true;
           };
         };

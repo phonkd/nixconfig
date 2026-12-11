@@ -140,6 +140,10 @@
       url = "github:phonkd/try-rs";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    apkmirror = {
+      url = "path:/home/phonkd/work/tries/apkmirror";
+      flake = false;
+    };
     wutchatwusdat = {
       url = "github:phonkd/wutchatwusdat";
       inputs.nixpkgs.follows = "nixpkgs";
