@@ -23,12 +23,15 @@ override is needed.
 - [x] Pin Headscale's nixpkgs input to a revision carrying 0.29.8 and deploy
   observability over its public address.
 - [x] Verify Headscale 0.29.8 and SSH from z14 to a 1.104 peer.
-- [ ] Advance `nixpkgs-unstable` to the revision carrying Tailscale 1.106.3.
-- [ ] Deploy 205-builder, 203-media, 201-mono, and ext-mail individually over
+- [x] Advance `nixpkgs-unstable` to the revision carrying Tailscale 1.106.3.
+- [x] Enable the CUDA binary cache on 205-builder for offloaded CUDA packages.
+- [x] Deploy 205-builder, 203-media, 201-mono, and ext-mail individually over
   LAN/public addresses, checking Tailscale SSH after each activation.
-- [ ] Update and deploy the standalone 204-agent flake if its inherited
-  Tailscale package is not already 1.106.3.
-- [ ] Verify every reachable node's Tailscale version and SSH connectivity.
+- [ ] Update and deploy the standalone 204-agent flake. Blocked: its nixconfig
+  input follows GitHub while this checkout is deliberately not pushed, and its
+  own guidance permits only an on-host Hermes rebuild. It remains on 1.104.5;
+  Tailscale SSH to it is verified.
+- [x] Verify every reachable node's Tailscale version and SSH connectivity.
 
 ## Open decisions
 
