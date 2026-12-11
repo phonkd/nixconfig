@@ -148,6 +148,7 @@ let
   # the identical module list (nixosModulesFor / darwinModulesFor).
   clanHosts = [
     "205-builder"
+    "206-dev"
     "203-media"
     "ext-mail"
     "observability"

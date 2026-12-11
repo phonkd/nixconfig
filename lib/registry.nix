@@ -213,6 +213,26 @@
       ];
   };
 
+  "206-dev" = {
+    kind = "server";
+    platform = "x86_64-linux";
+    formFactor = null;
+    desktop = null;
+    tags = [
+      "vm"
+      "observability-sender"
+    ];
+    username = "phonkd";
+    deploy.hostname = "100.64.0.21";
+
+    extraModules =
+      { self, inputs }:
+      [
+        self.nixosModules.oldblac-vm
+        self.nixosModules."206-dev"
+      ];
+  };
+
   # 204-agent lives in the standalone phonkd/agent-vms flake. Shared modules
   # and encrypted secrets still come from this repository.
 

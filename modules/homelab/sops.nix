@@ -8,9 +8,10 @@
   # the long-form pattern (imports outside, config gated). Wired up on
   # servers AND NixOS desktops: the latter now enrol in the headscale
   # tailnet (modules/tailnet.nix), whose pre-auth key comes from this same
-  # global secret file. Decryption is by the shared user age key at
-  # /home/phonkd/.config/sops/age/keys.txt (a recipient of secret.yaml) --
-  # so a desktop only needs that keyfile present, no re-encryption.
+  # global secret file. Decryption normally uses the shared user age key at
+  # /home/phonkd/.config/sops/age/keys.txt (a recipient of secret.yaml);
+  # 206-dev overrides keyFile and uses its SSH host key instead. Desktops only
+  # need the shared keyfile present, no re-encryption.
   flake.nixosModules.server-sops =
     {
       config,
