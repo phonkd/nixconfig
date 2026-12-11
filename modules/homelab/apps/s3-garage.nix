@@ -52,7 +52,7 @@
           traefik = {
             enable = true;
             domain = "morphe-apks.s3.w.phonkd.net";
-            ipfilter = true;
+            ipfilter = false;
           };
         };
         # garage-webui removed: upstream is unmaintained and it was dropped from
