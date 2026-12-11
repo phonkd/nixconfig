@@ -12,9 +12,9 @@
     # rea-agents only accepts Ghidra 12.1.x, and its lock keeps it there.
     rea-flake.url = "github:Fractal-Tess/rea-flake";
     nixpkgs-fork.url = "github:phonkd/nixpkgs/master";
-    # Headscale 0.29.6 + Go 1.27.3 security fixes, scoped to observability.
-    # Stable and our unstable pin predate the complete HTTP/2 dependency fix.
-    nixpkgs-headscale.url = "github:nixos/nixpkgs/8544a89fdbf2cf0ad9da7a6cfb02e4b28c2c3a86";
+    # Headscale 0.29.8 fixes per-peer capability reporting for Tailscale 1.106,
+    # scoped to observability; older versions break handshakes with 1.104 peers.
+    nixpkgs-headscale.url = "github:nixos/nixpkgs/f13cc2263db2091fb4650f8029eb334455cbde33";
     # Retain the pre-migration Immich 3.0.2 package source for paired-state
     # recovery; the service now selects unstable. See plans/immich-upgrade-2026-10-28.md.
     nixpkgs-immich.url = "github:nixos/nixpkgs/e7a3ca8092b61ff85b6a45bf863ea2b2d6a661b3";
