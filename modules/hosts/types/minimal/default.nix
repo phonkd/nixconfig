@@ -103,12 +103,12 @@
       keyFile = "/home/phonkd/.config/sops/age/keys.txt";
     };
     nix.settings.experimental-features = [ "nix-command" "flakes" ];
-    # CUDA is unfree, so Hydra never puts ollama-cuda & co. on cache.nixos.org;
-    # without this CUDA hosts build them from source (ollama-cuda ~3h).
-    nix.settings.extra-substituters = lib.mkIf config.noughty.host.gpu.hasCuda [
+    # CUDA is unfree, so Hydra never puts ollama-cuda & co. on cache.nixos.org.
+    # GPU hosts need this cache, and 205 needs it for their offloaded builds.
+    nix.settings.extra-substituters = lib.mkIf (config.noughty.host.gpu.hasCuda || config.noughty.host.name == "205-builder") [
       "https://cache.nixos-cuda.org"
     ];
-    nix.settings.extra-trusted-public-keys = lib.mkIf config.noughty.host.gpu.hasCuda [
+    nix.settings.extra-trusted-public-keys = lib.mkIf (config.noughty.host.gpu.hasCuda || config.noughty.host.name == "205-builder") [
       "cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M="
     ];
     programs.zsh.enable = true;
