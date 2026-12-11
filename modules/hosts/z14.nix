@@ -164,6 +164,13 @@
       noughty.proxy.protonReddit.enable = true;
       networking.hostName = "z14";
 
+      # A dedicated launcher for public Wi-Fi sign-in pages. It uses the DHCP
+      # resolver and Wi-Fi interface directly, bypassing Tailscale's DNS.
+      programs.captive-browser = {
+        enable = true;
+        interface = "wlp98s0";
+      };
+
       # 20 GiB on the LUKS-backed ext4 root; no separate partition needed.
       swapDevices = [
         {
