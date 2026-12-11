@@ -1,6 +1,6 @@
 # Morphe APK mirror
 
-**Repo(s):** `apkmirror`, `nixconfig`   **Status:** in-progress
+**Repo(s):** `apkmirror`, `nixconfig`   **Status:** done
 
 ## Goal
 
