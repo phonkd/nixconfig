@@ -1,6 +1,6 @@
 # Morphe APK mirror
 
-**Repo(s):** `apkmirror`, `nixconfig`   **Status:** done
+**Repo(s):** `apkmirror`, `nixconfig`   **Status:** in progress — rolling Play archive rollout
 
 ## Goal
 
@@ -22,8 +22,11 @@ manifest last, and cleans only unreferenced objects below those package
 prefixes. Existing historical APKs are validated one-time imports. New missing
 targets are acquired only from Google Play using ARM64 and x86_64 device profiles;
 Google does not serve arbitrary old versions, and there is no APKMirror/APKPure
-fallback. The Android helper implements Morphe's existing download-helper
-contract; Morphe Manager is not forked.
+fallback. A rolling archive also captures each newly served Play release before
+Morphe requires it. Rolling files survive catalog cleanup; above the default 100
+GiB cap, the oldest rolling files not required by Morphe are evicted first. The
+Android helper implements Morphe's existing download-helper contract; Morphe
+Manager is not forked.
 
 Garage serves anonymous reads through its existing website endpoint. S3 write
 credentials remain only on `206-dev`; the Android app receives no credentials.
