@@ -23,8 +23,9 @@
 
       services.tailscale = {
         enable = true;
-        # TS-2026-013: stable still has 1.98.10; this input supplies
-        # 1.104.2 built with Go 1.27.3 and the compromised-CA mitigation.
+        # Track current security fixes. Tailscale 1.106 requires Headscale
+        # 0.29.8 for correct per-peer handshake negotiation; that coordinator
+        # package is pinned separately in nixpkgs-headscale.
         package = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.tailscale;
         openFirewall = true; # udp/41641 for direct peer-to-peer
         authKeyFile = config.sops.secrets.headscale_authkey.path;

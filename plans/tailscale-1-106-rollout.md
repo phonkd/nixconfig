@@ -20,9 +20,9 @@ override is needed.
 
 ## Steps
 
-- [ ] Pin Headscale's nixpkgs input to a revision carrying 0.29.8 and deploy
+- [x] Pin Headscale's nixpkgs input to a revision carrying 0.29.8 and deploy
   observability over its public address.
-- [ ] Verify Headscale 0.29.8 and SSH from z14 to a 1.104 peer.
+- [x] Verify Headscale 0.29.8 and SSH from z14 to a 1.104 peer.
 - [ ] Advance `nixpkgs-unstable` to the revision carrying Tailscale 1.106.3.
 - [ ] Deploy 205-builder, 203-media, 201-mono, and ext-mail individually over
   LAN/public addresses, checking Tailscale SSH after each activation.
