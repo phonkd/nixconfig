@@ -4,17 +4,19 @@
 
 ## Goal
 
-Keep original YouTube and YouTube Music APKs for every target declared by the
-current stable Morphe patch release in a new Garage S3 bucket. Serve a public
-manifest and immutable APK objects to a dedicated Morphe download-helper APK.
-Remove objects when no current manifest entry references them.
+Keep original APKs for the recommended stable YouTube and YouTube Music
+versions declared by the current stable Morphe patch release in a new Garage S3
+bucket. Serve universal or ARM64 files through a public manifest to a dedicated
+Morphe download-helper APK. Remove objects when no current manifest entry
+references them.
 
 ## Approach
 
 The `apkmirror` repository owns a headless Python synchronizer and a minimal
 Android download helper. The synchronizer reads `patches-list.json` from the
-exact Morphe patch release, restricts packages to `com.google.android.youtube`
-and `com.google.android.apps.youtube.music`, downloads original APKs, validates
+exact Morphe patch release, keeps only the recommended stable target for
+`com.google.android.youtube` and `com.google.android.apps.youtube.music`,
+downloads universal or ARM64 original APKs, validates
 package/version/signature, uploads content-addressed objects, publishes the
 manifest last, and cleans only unreferenced objects below those package
 prefixes. The Android helper implements Morphe's existing download-helper
@@ -25,8 +27,8 @@ credentials remain only on `206-dev`; the Android app receives no credentials.
 
 ## Nix changes
 
-- Add a homelab module for the synchronizer package, S3 environment, state
-  directory, systemd service and daily timer on `206-dev`.
+- Add a homelab module for the synchronizer package, S3 environment, systemd
+  service and daily timer on `206-dev`.
 - Read a dev-only Garage key from `/home/phonkd/.config/apkmirror/s3.env` on
   `206-dev`; the user-only file is provisioned outside the Nix store.
 - Create the bucket, website access and least-privilege key with Garage's native
