@@ -14,6 +14,12 @@
       programs.try-rs = {
         enable = true;
       };
+      # try-rs treats its zsh integration as set up only if this file exists
+      # (it is what `try-rs --setup zsh` writes). The HM module sources a store
+      # copy instead, so without it every `try-rs` asks to set it up again.
+      xdg.configFile."try-rs/try-rs.zsh".text = ''
+        # Marker only: home-manager's programs.try-rs loads the integration.
+      '';
       programs.nix-your-shell.enable = true;
       programs.kubectl-aliases.enable = true;
       programs.zsh = {
