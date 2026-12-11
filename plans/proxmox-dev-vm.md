@@ -1,7 +1,7 @@
 # Add a Proxmox development VM
 
 **Repo(s):** `nixconfig`, Proxmox host `oldblac`
-**Status:** in-progress
+**Status:** done
 
 ## Goal
 
@@ -15,8 +15,8 @@ Clone Proxmox template 100 into a full VM on `nvme2`, preserving the partition U
 
 - [x] Clone and configure VM 206, resize its root disk, and boot it.
 - [x] Add `206-dev` to the registry and clan host list with a host-specific module.
-- [ ] Parse the changed Nix files, commit to local `main`, and deploy only `206-dev`.
-- [ ] Verify Proxmox configuration, LAN and tailnet connectivity, SSH, disk size, Tailscale SSH, and observability services.
+- [x] Parse the changed Nix files, commit to local `main`, and deploy only `206-dev`.
+- [x] Verify Proxmox configuration, LAN and tailnet connectivity, SSH, disk size, Tailscale SSH, and observability services.
 
 ## Open decisions
 
