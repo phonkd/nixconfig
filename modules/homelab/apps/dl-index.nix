@@ -72,13 +72,25 @@
           ];
         };
 
+        # noindex/nofollow keeps crawlers from indexing the listing or
+        # following it into the bucket.
+        #
+        # `hide` keeps entries off the listing, which is all it is for here:
+        # anyone with an exact URL still gets redirected to s3.phonkd.net,
+        # which serves every object anyway. Entries must be bare names, not
+        # paths. Browse compares only each entry's name, so a path hides the
+        # item from direct requests but still lists it. A bare name hides
+        # that name in every directory.
         services.caddy = {
           enable = true;
           virtualHosts."http://:${toString port}".extraConfig = ''
             root * ${mountPoint}
+            header X-Robots-Tag "noindex, nofollow"
             @file file
             redir @file https://s3.phonkd.net{uri} 302
-            file_server browse
+            file_server browse {
+              hide sus-isos b521103a4eb244fcb0cc15b5c57ec036.zip
+            }
           '';
         };
 
