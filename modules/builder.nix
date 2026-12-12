@@ -76,6 +76,7 @@ let
     homelab-immich
     homelab-garage
     homelab-apk-mirror
+    homelab-dl-index # routing on "reverse-proxy", workload on 206-dev
     docs-server # AFFiNE; routing on "reverse-proxy", workload on "media-server"
     homelab-hermes
 

@@ -40,6 +40,7 @@
           "w.phonkd.net" = "100.64.0.5";
           "grafana.phonkd.net" = "100.64.0.5";
           "s3.phonkd.net" = "100.64.0.5";
+          "dl.phonkd.net" = "100.64.0.5";
         };
       };
     };
@@ -129,6 +130,8 @@
             "/.w.phonkd.net/::"
             "/s3.phonkd.net/192.168.3.201"
             "/s3.phonkd.net/::"
+            "/dl.phonkd.net/192.168.3.201"
+            "/dl.phonkd.net/::"
             # Serve the coordinator's PUBLIC IP authoritatively (not forwarded
             # upstream, so it works even while 201's uplink is flapping) — lets
             # clients STUN over their real uplink for direct P2P instead of
