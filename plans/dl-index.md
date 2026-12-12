@@ -41,8 +41,8 @@ local DNS answers on both sides of `modules/dns.nix`, mirroring `s3.phonkd.net`.
       dirty `flake.lock` stayed out). Verified through traefik: valid LE cert,
       root and subfolder listings, file `302` → `s3.phonkd.net` → `200`, and the
       key isn't visible in `ps` (`args2env`).
-- [ ] Public DNS: `dl.phonkd.net` CNAME → `ddns.phonkd.net` in Cloudflare. The
-      user is adding this by hand.
+- [x] Public DNS: `dl.phonkd.net` CNAME → `ddns.phonkd.net` in Cloudflare (added
+      by the user; verified on 1.1.1.1 and 8.8.8.8, and through the public IP).
 - [ ] Optional: rebuild the Mac to pick up the `dl.phonkd.net` resolver entry
       (only saves a hairpin; not needed for reachability).
 
