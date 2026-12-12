@@ -43,6 +43,8 @@ local DNS answers on both sides of `modules/dns.nix`, mirroring `s3.phonkd.net`.
       key isn't visible in `ps` (`args2env`).
 - [x] Public DNS: `dl.phonkd.net` CNAME → `ddns.phonkd.net` in Cloudflare (added
       by the user; verified on 1.1.1.1 and 8.8.8.8, and through the public IP).
+- [x] Follow-up: `X-Robots-Tag: noindex, nofollow`, and `hide` `sus-isos` and
+      the hash-named zip from the listing (they stay reachable by exact URL).
 - [ ] Optional: rebuild the Mac to pick up the `dl.phonkd.net` resolver entry
       (only saves a hairpin; not needed for reachability).
 
