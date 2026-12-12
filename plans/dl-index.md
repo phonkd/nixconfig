@@ -1,6 +1,6 @@
 # dl.phonkd.net — browsable index of the public bucket
 
-**Repo(s):** `nixconfig`   **Status:** in-progress
+**Repo(s):** `nixconfig`   **Status:** done
 
 ## Goal
 
@@ -35,10 +35,16 @@ local DNS answers on both sides of `modules/dns.nix`, mirroring `s3.phonkd.net`.
 ## Steps
 
 - [x] Verify the Caddy browse + file redirect config locally.
-- [ ] Add `modules/homelab/apps/dl-index.nix` + register in `builder.nix`.
-- [ ] Add `dl.phonkd.net` to `modules/dns.nix` (Mac resolver + 201 dnsmasq).
-- [ ] Deploy `206-dev`, then `201-mono`; verify listing and a redirect.
-- [ ] Public DNS: `dl.phonkd.net` CNAME → `ddns.phonkd.net` in Cloudflare.
+- [x] Add `modules/homelab/apps/dl-index.nix` + register in `builder.nix`.
+- [x] Add `dl.phonkd.net` to `modules/dns.nix` (Mac resolver + 201 dnsmasq).
+- [x] Deploy `206-dev`, then `201-mono` (`deploy <host> main`, so the unrelated
+      dirty `flake.lock` stayed out). Verified through traefik: valid LE cert,
+      root and subfolder listings, file `302` → `s3.phonkd.net` → `200`, and the
+      key isn't visible in `ps` (`args2env`).
+- [ ] Public DNS: `dl.phonkd.net` CNAME → `ddns.phonkd.net` in Cloudflare. The
+      user is adding this by hand.
+- [ ] Optional: rebuild the Mac to pick up the `dl.phonkd.net` resolver entry
+      (only saves a hairpin; not needed for reachability).
 
 ## Open decisions
 
