@@ -68,11 +68,39 @@
           default_2fa_method = "totp";
           server.address = "127.0.0.1:9091";
 
+          # Failed logins log at error, so crowdsec's authelia parser still
+          # sees them; debug only added per-request noise on a public portal.
           log = {
-            level = "debug";
+            level = "info";
+          };
+
+          # Brute-force lockout, keyed on the client IP rather than the
+          # default `user`: with only one account, user mode let anyone on
+          # the internet lock it out by failing on purpose. remote_ip is
+          # trustworthy because traefik strips X-Forwarded-For from untrusted
+          # sources. Five tries absorbs typos; 10m catches slow guessing that
+          # the default 2m window misses. CrowdSec's authelia-bf adds a
+          # firewall ban on top (crowdsec.nix).
+          regulation = {
+            modes = [ "ip" ];
+            max_retries = 5;
+            find_time = "10m";
+            ban_time = "30m";
           };
 
           server.endpoints.authz.forward-auth.implementation = "ForwardAuth";
+          # Session cookie only. The default list also has HeaderAuthorization,
+          # which checks any `Authorization: Basic` header against authelia's
+          # own users and records each failure for regulation, even on bypass
+          # routes. git-over-HTTPS to git.home sends the forgejo user + token,
+          # and that username exists here too, so every git request was a
+          # failed 1FA attempt. Seen live 2026-12-16: a few fetches/pushes
+          # banned the authelia account. With ip-mode regulation (below) it
+          # would lock the laptop's tailnet IP out of the portal instead.
+          # Nothing logs into authelia with Basic.
+          server.endpoints.authz.forward-auth.authn_strategies = [
+            { name = "CookieSession"; }
+          ];
 
           totp = {
             issuer = "auth.w.phonkd.net";

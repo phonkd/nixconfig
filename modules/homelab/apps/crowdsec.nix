@@ -20,12 +20,32 @@
         hub.collections = [
           "crowdsecurity/linux"
           "crowdsecurity/sshd"
+          # Also pulls in base-http-scenarios and http-cve.
           "crowdsecurity/traefik"
+          # Brute-force scenarios for the two public login forms on this
+          # host (auth.w / vw.w). Both parsers key on the syslog program name,
+          # which the journalctl sources below supply via labels.type =
+          # "syslog": SYSLOG_IDENTIFIER is "authelia" / "vaultwarden".
+          # authelia's parser handles the JSON log format the nixpkgs module
+          # defaults to; vaultwarden's needs the UTC offset set in
+          # vaultwarden.nix.
+          "LePresidente/authelia"
+          "Dominic-Wagner/vaultwarden"
         ];
         settings.acquisitions = [
           {
             source = "journalctl";
             journalctl_filter = [ "_SYSTEMD_UNIT=sshd.service" ];
+            labels.type = "syslog";
+          }
+          {
+            source = "journalctl";
+            journalctl_filter = [ "_SYSTEMD_UNIT=authelia-main.service" ];
+            labels.type = "syslog";
+          }
+          {
+            source = "journalctl";
+            journalctl_filter = [ "_SYSTEMD_UNIT=vaultwarden.service" ];
             labels.type = "syslog";
           }
           {
