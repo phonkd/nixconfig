@@ -46,16 +46,20 @@ and be measurable and tunable where DLM is a black box.
    vectors taken from DLM's routine. Also ported: the runtime (activation,
    bracket, timeline, presence, stream, scanout) onto threads, a fresh strip
    selection, and the evdi daemon (`dl2`, `scripts/swap-test`).
-3. [ ] z14 dev permissions: udev `uaccess` for `17e9:*` and polkit for
-   `dlm.service` are committed (`aa6e752`); waiting on the local rebuild.
-   (evdi `initial_device_count` turned out unnecessary: dl2 reuses the
-   cards attached to the dock.)
-4. [ ] Bring-up with DLM stopped: USB identity descriptor -> HDCP 2.2 AKE ->
-   encrypted control -> EDID from both monitors.
-5. [ ] Video: evdi connectors from those EDIDs, mode set, first full frame, then
-   damage-driven strips; cursor.
+3. [x] z14 dev permissions: udev `uaccess` for `17e9:*` and polkit for
+   `dlm.service` (`aa6e752`). (evdi `initial_device_count` turned out
+   unnecessary: dl2 reuses the cards attached to the dock.)
+4. [x] Bring-up with DLM stopped: identity -> HDCP 2.2 AKE -> encrypted
+   control -> EDID from both monitors. The HP dock puts its second
+   DisplayPort on downstream port 2 while driving it as head 1 (confirmed
+   from a usbmon capture of DLM); dl2 binds heads to ports by hot-plug.
+5. [x] Video: both HP 527pq lit at 2560x1440@99.9 from dl2, confirmed by eye
+   on 2026-12-14. Cursor is composited by Hyprland (evdi cannot map its
+   cursor buffer, same as under DLM).
 6. [ ] Measure dl2 against DLM on the same workload (process CPU, package power,
-   delivered fps) and optimise.
+   delivered fps) and optimise. First numbers: the encoder costs a few
+   percent; most of dl2's CPU is evdi's pixel grab (kernel copy) and
+   re-hashing the grabbed rectangles.
 7. [ ] nixconfig: package plus a `noughty.work.displaylink.backend = "dlm" |
    "dl2"` option with a `dl2` service. DLM stays the default until dl2 wins.
 
