@@ -41,12 +41,15 @@ and be measurable and tunable where DLM is a black box.
 
 1. [x] Find DLM's encoder and recover the block transform; verify it bit-exact
    against DLM's routine.
-2. [ ] `~/git/dl2`: kernel shim crate; port proto, crypto/HDCP/AKE, control
+2. [x] `~/git/dl2`: kernel shim crate; port proto, crypto/HDCP/AKE, control
    plane, session, profile, video/haar; unit tests, including known-answer
-   vectors taken from DLM's routine.
-3. [ ] z14 dev permissions (one local rebuild by the user): udev `uaccess` for
-   `17e9:*`, polkit lets `phonkd` stop/start `dlm.service`, evdi
-   `initial_device_count=2`.
+   vectors taken from DLM's routine. Also ported: the runtime (activation,
+   bracket, timeline, presence, stream, scanout) onto threads, a fresh strip
+   selection, and the evdi daemon (`dl2`, `scripts/swap-test`).
+3. [ ] z14 dev permissions: udev `uaccess` for `17e9:*` and polkit for
+   `dlm.service` are committed (`aa6e752`); waiting on the local rebuild.
+   (evdi `initial_device_count` turned out unnecessary: dl2 reuses the
+   cards attached to the dock.)
 4. [ ] Bring-up with DLM stopped: USB identity descriptor -> HDCP 2.2 AKE ->
    encrypted control -> EDID from both monitors.
 5. [ ] Video: evdi connectors from those EDIDs, mode set, first full frame, then
