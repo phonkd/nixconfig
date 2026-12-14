@@ -164,7 +164,7 @@
             # `hosts deny 0.0.0.0/0` refuses the tailnet even though port 445
             # is reachable.
             "hosts allow" =
-              "100.64.0.0/10 192.168.3.0/24 192.168.2.0/24 192.168.1.0/24 10.89.0.0/24 127.0.0.1 localhost 10.8.0.1/24";
+              "100.64.0.0/10 192.168.3.0/24 192.168.2.0/24 192.168.1.0/24 10.89.0.0/24 127.0.0.1 localhost";
             "hosts deny" = "0.0.0.0/0";
             "guest account" = "smbpublic";
             "map to guest" = "bad user";

@@ -42,8 +42,8 @@
         # reboots (ExitNodeID) until turned off — nix never sets it. Enrolment is
         # unaffected: hosts still come up headless via the sops authkey.
         #
-        # "server" enables IP forwarding (already on via networking.nat's sysctl at
-        # mkOverride 99 vs tailscale's 97, so it resolves rather than conflicts).
+        # "server" enables IP forwarding — the only thing that does on 201 since
+        # the wg0 VPN and its networking.nat went (201-mono.nix).
         # "client" only relaxes reverse-path filtering to "loose", needed to receive
         # exit-node replies. Keyed on `laptops`, not is.nixosDesktop: blac stays "none".
         useRoutingFeatures =

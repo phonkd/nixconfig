@@ -31,7 +31,7 @@
           };
         };
 
-        # The shared ip-filter also permits LAN/legacy VPN clients. Require
+        # The shared ip-filter also permits LAN clients. Require
         # a tailnet peer address for Immich, even if the public ingress is
         # contacted with the new Host header. Use the socket peer address,
         # not client-controlled X-Forwarded-For (no ipStrategy configured).

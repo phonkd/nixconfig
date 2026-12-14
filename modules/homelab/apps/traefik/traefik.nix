@@ -76,7 +76,6 @@
                 "192.168.3.0/24"
                 "192.168.1.0/24"
                 "192.168.2.0/24"
-                "10.8.0.0/16"
                 # The headscale tailnet. Without it every `ipfilter = true`
                 # service 403s away from home, since a remote client arrives as
                 # 100.64.0.x rather than a LAN address — verified live: an

@@ -93,13 +93,12 @@
             # two_factor. Same reasoning, and same trap, as the tailnet entry
             # in traefik's `ip-filter` allow-list.
             "100.64.0.0/10"
-            # These two exist purely to keep this list in step with that
-            # `ip-filter` allow-list (traefik.nix): a source ip-filter calls
-            # "home" but this list doesn't falls through to
-            # default_policy = "deny" — a 403 with no login prompt. Harmless
-            # while a route is `auth = false`; bites the moment one flips on.
+            # Exists purely to keep this list in step with that `ip-filter`
+            # allow-list (traefik.nix): a source ip-filter calls "home" but
+            # this list doesn't falls through to default_policy = "deny" — a
+            # 403 with no login prompt. Harmless while a route is
+            # `auth = false`; bites the moment one flips on.
             "192.168.2.0/24"
-            "10.8.0.0/16"
           ];
 
           access_control = {

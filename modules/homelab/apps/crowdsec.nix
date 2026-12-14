@@ -127,7 +127,6 @@
                 "192.168.3.0/24"
                 "192.168.1.0/24"
                 "192.168.2.0/24"
-                "10.8.0.0/16"
                 # The headscale tailnet: single-user, headscale-authenticated,
                 # and holds only our own devices. This is the entry that
                 # actually matters — away from the LAN every one of our clients
