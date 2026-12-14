@@ -3,6 +3,9 @@
 # revs moved. scripts/flake-versions.sh evaluates every host's enabled services
 # and packages before and after the update -- evaluation only, nothing is built
 # here, so this says nothing about whether the new lock *builds*.
+# scripts/public-cve-scan.sh runs before and after too, so the PR also says
+# whether it fixes CVEs in internet-facing services (i.e. whether merging and
+# deploying it is urgent). A failed scan only drops that section.
 #
 # Needs Settings → Actions → General → "Allow GitHub Actions to create and
 # approve pull requests", or the last step fails with a 403.
@@ -32,10 +35,21 @@ jobs:
         with:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
 
+      # Shared with public-cve-scan.yml (same key scheme, see there).
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cache/vulnix/Data.fs
+            ~/.cache/vulnix/Data.fs.index
+          key: vulnix-nvd-${{ github.run_id }}
+          restore-keys: vulnix-nvd-
+
       - name: Snapshot versions (current lock)
         run: |
           cp flake.lock "$RUNNER_TEMP/old.lock"
           scripts/flake-versions.sh snapshot "$RUNNER_TEMP/before.json"
+          scripts/public-cve-scan.sh scan "$RUNNER_TEMP/cve-before.json" >/dev/null ||
+            echo "::warning::public CVE scan failed on the current lock"
 
       - name: Update flake.lock
         id: update
@@ -49,14 +63,22 @@ jobs:
 
       - name: Snapshot versions (updated lock)
         if: steps.update.outputs.changed == 'true'
-        run: scripts/flake-versions.sh snapshot "$RUNNER_TEMP/after.json"
+        run: |
+          scripts/flake-versions.sh snapshot "$RUNNER_TEMP/after.json"
+          scripts/public-cve-scan.sh scan "$RUNNER_TEMP/cve-after.json" >/dev/null ||
+            echo "::warning::public CVE scan failed on the updated lock"
 
       - name: Write PR body
         if: steps.update.outputs.changed == 'true'
         run: |
-          scripts/flake-versions.sh report \
-            "$RUNNER_TEMP/before.json" "$RUNNER_TEMP/after.json" \
-            "$RUNNER_TEMP/old.lock" flake.lock >"$RUNNER_TEMP/body.md"
+          {
+            scripts/public-cve-scan.sh report \
+              "$RUNNER_TEMP/cve-before.json" "$RUNNER_TEMP/cve-after.json"
+            echo
+            scripts/flake-versions.sh report \
+              "$RUNNER_TEMP/before.json" "$RUNNER_TEMP/after.json" \
+              "$RUNNER_TEMP/old.lock" flake.lock
+          } >"$RUNNER_TEMP/body.md"
           cat "$RUNNER_TEMP/body.md" >>"$GITHUB_STEP_SUMMARY"
 
       - uses: peter-evans/create-pull-request@v8
