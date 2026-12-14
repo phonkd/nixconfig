@@ -62,8 +62,37 @@
 
       # middleware
       manualTraefikConfig = {
+        # Applies to every router that doesn't pick its own TLS options, i.e.
+        # all of them. TLS 1.2 is already traefik's floor; spelled out so it
+        # can't silently move. sniStrict refuses handshakes whose SNI matches
+        # no certificate (bare-IP scanners, unknown names) instead of handing
+        # out the self-signed default cert. Safe here because every router is
+        # an exact Host() with its own cloudflare cert, the apex included (the
+        # matrix-wellknown router below), so any name we serve has one.
+        tls.options.default = {
+          minVersion = "VersionTLS12";
+          sniStrict = true;
+        };
+
         http = {
           middlewares = {
+            # Attached to the whole websecure entrypoint (staticConfigOptions
+            # below), so it must suit every app. Hence no frameDeny/CSP: those
+            # break embedding apps and can only be set per app. Traefik
+            # OVERWRITES a backend's own value for each header set here:
+            # referrerPolicy = same-origin is what vaultwarden already sends
+            # and stricter than authelia's strict-origin-when-cross-origin.
+            # HSTS deliberately without includeSubDomains/preload: the apex is
+            # served here too (matrix-wellknown), so includeSubDomains would
+            # pin every *.phonkd.net name to HTTPS, including ones not served
+            # here, and preload can't be undone quickly.
+            security-headers = {
+              headers = {
+                stsSeconds = 31536000;
+                contentTypeNosniff = true;
+                referrerPolicy = "same-origin";
+              };
+            };
             pve-headers = {
               headers = {
                 customRequestHeaders = {
@@ -194,6 +223,13 @@
             # Alloy (see alloy/traefik.alloy below), never exposed.
             # NOT 8082: homepage-dashboard sits there (its nixpkgs default).
             metrics.address = "127.0.0.1:8083";
+            # The api/dashboard entrypoint (api.insecure below). Left
+            # undeclared, traefik creates it on ":8080", all interfaces, and
+            # tailscaled's ts-input chain ACCEPTs all of tailscale0 ahead of
+            # the NixOS firewall, so every tailnet node could reach the API.
+            # Nothing consumes it remotely (the homepage traefik tile has no
+            # route), so loopback; reach it with an ssh tunnel.
+            traefik.address = "127.0.0.1:8080";
             websecure = {
               address = ":443";
               # traefik v3 defaults readTimeout to 60s, which kills any
@@ -203,6 +239,10 @@
               transport.respondingTimeouts.readTimeout = "12h";
               http = {
                 tls = { };
+                # Prepended to every router's own middlewares. Entrypoint-level
+                # references must be provider-qualified; the dynamic config
+                # above is traefik's file provider.
+                middlewares = [ "security-headers@file" ];
                 # CVE-2026-88011: remove dot/underscore aliases before routing
                 # so backends cannot confuse them with Authelia's Remote-*
                 # identity headers. Canonical API/auth headers are preserved.
@@ -272,7 +312,9 @@
           };
           api = {
             dashboard = true;
-            insecure = true; # turn off once it's all working
+            # Serves the API on the `traefik` entrypoint, pinned to loopback
+            # above.
+            insecure = true;
           };
         };
         dynamicConfigOptions = lib.recursiveUpdate autoTraefikConfig manualTraefikConfig;
