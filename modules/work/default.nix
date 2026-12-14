@@ -213,6 +213,23 @@
           "displaylink"
         ];
 
+        # DisplayLinkManager compresses every changed dock pixel on the CPU, as
+        # fast as damage arrives. Measured on z14 (two 1440p screens, HP
+        # DL-6950 dock): ~0% while the dock screens are static, 120-150% as
+        # soon as anything on them moves -- the laptop's biggest heat source.
+        # Refresh rate doesn't matter (99.9 Hz and 59.94 Hz measured the same)
+        # and 6.3/6.4 list no encoder changes, so cap the CPU instead. The
+        # encoder threads then run slower, which shows only as a lower frame
+        # rate on the dock during heavy motion. Its SCHED_FIFO USB command
+        # threads are exempt: CFS bandwidth control doesn't touch RT threads
+        # (no RT_GROUP_SCHED). The 10ms period keeps each throttle stall to a
+        # few ms instead of the default 100ms period's visible judder.
+        # Raise CPUQuota if the dock gets too choppy.
+        systemd.services.dlm.serviceConfig = lib.mkIf config.noughty.work.displaylink.enable {
+          CPUQuota = "50%";
+          CPUQuotaPeriodSec = "10ms";
+        };
+
         # The Linux side of the sing-box proxy: a *system* service, so this
         # just flips the switch on `nixosModules.proxy` (self-gated on this
         # option). See the note in `homeModules.work` for why the proxy hangs
