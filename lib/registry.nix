@@ -118,6 +118,8 @@
       [
         /etc/nixos/hardware-configuration.nix
         self.nixosModules.z14
+        # The dock's video driver; enabled in modules/hosts/z14.nix.
+        inputs.hardcore_benz.nixosModules.default
         # Offload x86_64-linux builds to 205-builder over the tailnet --
         # without it the laptop compiles every host's closure itself.
         # Supplies the nixremote key via sops, pins 205's host key, and

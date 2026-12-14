@@ -1,5 +1,18 @@
 {
   "nodes": {
+    "apkmirror": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797010784,
+        "narHash": "sha256-rAqGHZX5fqTznFcjwc9ZxnLUKoxgUIOfp7kI2s+wr5o=",
+        "path": "/home/phonkd/work/tries/apkmirror",
+        "type": "path"
+      },
+      "original": {
+        "path": "/home/phonkd/work/tries/apkmirror",
+        "type": "path"
+      }
+    },
     "aquamarine": {
       "inputs": {
         "hyprutils": [
@@ -562,6 +575,26 @@
       "original": {
         "owner": "hercules-ci",
         "repo": "gitignore.nix",
+        "type": "github"
+      }
+    },
+    "hardcore_benz": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797266497,
+        "narHash": "sha256-hMqSn90O/2jLu4Yxz0igW8dRhq8kr7rJ5BWv2ObpF5k=",
+        "owner": "phonkd",
+        "repo": "hardcore_benz",
+        "rev": "4fc14d7dc4b3024010e04243b5cbe89e27ef04e7",
+        "type": "github"
+      },
+      "original": {
+        "owner": "phonkd",
+        "repo": "hardcore_benz",
         "type": "github"
       }
     },
@@ -1791,11 +1824,13 @@
     },
     "root": {
       "inputs": {
+        "apkmirror": "apkmirror",
         "betterbird-theme": "betterbird-theme",
         "caelestia": "caelestia",
         "clan-core": "clan-core",
         "deploy-rs": "deploy-rs",
         "flake-parts": "flake-parts",
+        "hardcore_benz": "hardcore_benz",
         "hermes-agent": "hermes-agent",
         "home-manager": "home-manager_2",
         "home-manager-android": "home-manager-android",
@@ -1826,8 +1861,7 @@
         "vicinae-extensions": "vicinae-extensions",
         "wrapper-modules": "wrapper-modules",
         "wutchatwusdat": "wutchatwusdat",
-        "zen-browser": "zen-browser",
-        "apkmirror": "apkmirror"
+        "zen-browser": "zen-browser"
       }
     },
     "rust-overlay": {
@@ -2420,19 +2454,6 @@
         "owner": "youwen5",
         "repo": "zen-browser-flake",
         "type": "github"
-      }
-    },
-    "apkmirror": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1797010784,
-        "narHash": "sha256-rAqGHZX5fqTznFcjwc9ZxnLUKoxgUIOfp7kI2s+wr5o=",
-        "path": "/home/phonkd/work/tries/apkmirror",
-        "type": "path"
-      },
-      "original": {
-        "path": "/home/phonkd/work/tries/apkmirror",
-        "type": "path"
       }
     }
   },

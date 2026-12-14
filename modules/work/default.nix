@@ -184,16 +184,7 @@
         programs.yubikey-manager.enable = lib.mkForce true;
         services.udev.packages = [
           pkgs.yubikey-personalization
-        ]
-        ++ lib.optional config.noughty.work.displaylink.enable (
-          pkgs.writeTextFile {
-            name = "dl2-dev-udev";
-            destination = "/etc/udev/rules.d/70-dl2-dev.rules";
-            text = ''
-              SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="17e9", TAG+="uaccess"
-            '';
-          }
-        );
+        ];
         environment.systemPackages =
           with pkgs;
           [
@@ -223,26 +214,6 @@
         services.xserver.videoDrivers = lib.mkIf config.noughty.work.displaylink.enable [
           "displaylink"
         ];
-
-        # Development access for dl2 (~/git/dl2, plans/displaylink2.md), the open
-        # userspace replacement for DisplayLinkManager. dl2 runs as the seat
-        # user: the evdi cards already carry a logind ACL for it, and this gives
-        # the dock's USB node the same (`uaccess` must be tagged before
-        # 73-seat-late.rules applies it, hence a 70- rules file rather than
-        # services.udev.extraRules, which lands in 99-local.rules). The polkit
-        # rule lets phonkd stop and start dlm.service without a password, so
-        # the two can be swapped while testing; the evdi cards survive dlm
-        # stopping and dl2 reuses them. The udev rule itself sits with the
-        # other udev packages above.
-        security.polkit.extraConfig = lib.mkIf config.noughty.work.displaylink.enable ''
-          polkit.addRule(function (action, subject) {
-            if (action.id == "org.freedesktop.systemd1.manage-units" &&
-                action.lookup("unit") == "dlm.service" &&
-                subject.user == "phonkd") {
-              return polkit.Result.YES;
-            }
-          });
-        '';
 
         # The Linux side of the sing-box proxy: a *system* service, so this
         # just flips the switch on `nixosModules.proxy` (self-gated on this

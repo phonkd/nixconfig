@@ -148,6 +148,13 @@
       url = "github:phonkd/wutchatwusdat";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # z14's dock video driver (plans/displaylink2.md). Its module builds
+    # the daemon against the host's own boot.kernelPackages.evdi, so
+    # following our nixpkgs only saves fetching a second one.
+    hardcore_benz = {
+      url = "github:phonkd/hardcore_benz";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     # Daily-updated AI agent packages for NixOS desktops. Keep upstream's
     # nixpkgs pin so its prebuilt packages use the Numtide cache.
     llm-agents.url = "github:numtide/llm-agents.nix";

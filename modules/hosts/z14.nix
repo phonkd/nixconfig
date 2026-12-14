@@ -287,14 +287,42 @@
         "context.modules" = [ { name = "libpipewire-module-raop-discover"; } ];
       };
 
-      # DisplayLink dock. Off by default (modules/work/default.nix) because
-      # pkgs.displaylink is requireFile and needs the installer already in
-      # the store -- fetched here via the option's own nix-prefetch-url, hash
-      # verified against nixpkgs. 205-builder's offloaded build copies the
-      # requireFile path across fine (verified, not assumed). Host-scoped
-      # rather than under the "work" tag: it's a fact about this machine's
-      # store, not about bedag.
-      noughty.work.displaylink.enable = true;
+      # The dock's screens, driven by hardcore_benz (plans/displaylink2.md;
+      # module imported via lib/registry.nix). It replaces DisplayLinkManager,
+      # which ran 110-150% CPU and heated the laptop. The service starts
+      # when udev sees the dock and stops when it is unplugged.
+      #
+      # Rollback to DLM: drop this and set
+      # `noughty.work.displaylink.enable = true` (modules/work/default.nix;
+      # the requireFile installer is still in the store). Never both: they
+      # claim the same USB interface.
+      services.hardcore_benz.enable = true;
+
+      # Development access, so a local build (~/git/hardcore_benz) can be
+      # swapped in for the service without sudo: phonkd may stop and start
+      # hardcore_benz.service, and gets the dock's USB node through logind
+      # (`uaccess` must be tagged before 73-seat-late.rules applies it,
+      # hence a 70- rules file rather than services.udev.extraRules, which
+      # lands in 99-local.rules). The evdi cards survive the service
+      # stopping and carry a logind ACL already, so a dev build reuses them.
+      services.udev.packages = [
+        (pkgs.writeTextFile {
+          name = "hardcore-benz-dev-udev";
+          destination = "/etc/udev/rules.d/70-hardcore-benz-dev.rules";
+          text = ''
+            SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="17e9", TAG+="uaccess"
+          '';
+        })
+      ];
+      security.polkit.extraConfig = ''
+        polkit.addRule(function (action, subject) {
+          if (action.id == "org.freedesktop.systemd1.manage-units" &&
+              action.lookup("unit") == "hardcore_benz.service" &&
+              subject.user == "phonkd") {
+            return polkit.Result.YES;
+          }
+        });
+      '';
 
       # See acpMixerPaths above. asDropin because both units come from
       # packages via systemd.packages -- a plain definition would replace the

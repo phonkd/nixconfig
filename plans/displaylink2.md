@@ -1,7 +1,9 @@
 # DisplayLink 2 (dl2): an open driver for the z14 dock
 
-**Repo(s):** `~/git/dl2` (new, local only, no remote) for the code; nixconfig for
-the z14 wiring   **Status:** in-progress
+**Repo(s):** `~/git/hardcore_benz` (public: github.com/phonkd/hardcore_benz) for
+the code and its NixOS module; `~/git/dl2` (local only) keeps the RE harness, the
+Vino snapshot and the dev history; nixconfig for the z14 wiring
+**Status:** in-progress
 
 ## Goal
 
@@ -60,8 +62,17 @@ and be measurable and tunable where DLM is a black box.
    delivered fps) and optimise. First numbers: the encoder costs a few
    percent; most of dl2's CPU is evdi's pixel grab (kernel copy) and
    re-hashing the grabbed rectangles.
-7. [ ] nixconfig: package plus a `noughty.work.displaylink.backend = "dlm" |
-   "dl2"` option with a `dl2` service. DLM stays the default until dl2 wins.
+7. [x] Published as `hardcore_benz` (2026-12-14, at the user's request; the
+   README does not name the dock vendor's driver). The repo ships the package
+   and `nixosModules.default`: evdi module, a udev rule that starts
+   `hardcore_benz.service` when the dock appears (BindsTo its device unit, so
+   unplugging stops it), daemon built against `boot.kernelPackages.evdi`.
+   z14 imports it via lib/registry.nix and enables it in
+   modules/hosts/z14.nix in place of DLM, with dev access (uaccess, polkit for
+   `hardcore_benz.service`) moved there from the work module.
+8. [ ] On z14 after the rebuild: replug the dock once (the udev tag only
+   applies to a new event), check `journalctl -u hardcore_benz`, then test
+   replug, suspend/resume and DPMS under the service.
 
 ## Open decisions
 
@@ -69,15 +80,19 @@ and be measurable and tunable where DLM is a black box.
   `vino` kernel branch (7.4-rc1 plus ~65 patches) as a z14 boot specialisation:
   less porting, but an rc kernel on the work laptop, a sudo module reload or a
   reboot for every fix, and no SIMD in the encoder.
-- **Publication.** Synaptics asserted GB2484736 and GB2485613 against Vino. dl2
-  stays a local repo with no remote, and this plan leaves out codec details.
+- **Publication.** Synaptics asserted GB2484736 and GB2485613 against Vino. The
+  user chose to publish anyway, as `hardcore_benz`, with a fresh history and
+  without `re/` (the harness against DLM's binary) or the Vino snapshot; those
+  stay in `~/git/dl2`. This plan still leaves out codec details.
 
 ## Risks / rollout
 
 - This Vino revision has not been run on a dock. Ridge protocol details may need
   debugging against the live dock.
 - A failed authentication or control session can leave the dock needing a
-  replug. DLM stays installed as the fallback (`systemctl start dlm`).
+  replug. The service restarts the daemon (3 s, at most 5 times a minute).
 - Vino's DFU firmware flashing is not ported, and dl2 never writes dock firmware.
-- Rollout: dl2 runs while DLM is stopped; per-host backend option; back out by
-  setting the backend to `dlm` and rebuilding.
+- Rollout: z14 runs hardcore_benz instead of DLM. Back out by removing
+  `services.hardcore_benz.enable` and setting
+  `noughty.work.displaylink.enable = true` in modules/hosts/z14.nix, then
+  rebuilding (the DLM installer is still in the store).
