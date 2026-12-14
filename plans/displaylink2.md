@@ -1,0 +1,76 @@
+# DisplayLink 2 (dl2): an open driver for the z14 dock
+
+**Repo(s):** `~/git/dl2` (new, local only, no remote) for the code; nixconfig for
+the z14 wiring   **Status:** in-progress
+
+## Goal
+
+Replace DisplayLinkManager (DLM) on z14 for the HP USB-C Universal Docking
+Station (`17e9:601e`, DL-6xxx "Ridge", two HP 527pq at 2560x1440). DLM burns
+110-150% CPU whenever anything on the dock screens moves, which is the laptop's
+main heat source. Capping it with `CPUQuota` made the screens lag (reverted in
+`00e6e10`). dl2 should drive the same screens for clearly less CPU, without lag,
+and be measurable and tunable where DLM is a black box.
+
+## Approach
+
+- **Base: Vino** (github.com/FireBurn/Vino, GPL-2.0), a Rust kernel DRM driver
+  for DL3 docks: USB transport, HDCP 2.2 authentication, encrypted control plane,
+  EDID, mode setting, cursor, strip/record framing and entropy coder. Its author
+  withheld two parts after Synaptics' patent threats: the block transform and the
+  selection of changed strips.
+- **Transform: recovered from DLM 6.2.0** with REA/Ghidra and checked
+  bit-exact by calling DLM's own routine natively against the reimplementation
+  on random and edge-case blocks. The details live in the dl2 repo, not here.
+- **Strip selection: written fresh.** evdi damage rects -> strips -> per-strip
+  hash against what the dock last received -> Vino's buffer-debt rule (a changed
+  strip is sent once per dock buffer, plus one).
+- **Userspace daemon, not in-kernel.** Same shape as DLM (evdi connectors +
+  libusb), so it swaps with `dlm.service` without a reboot. It needs no custom
+  7.4-rc1 kernel, and a crash restarts a service rather than the machine.
+  Userspace also allows AVX2 and normal profiling. Vino's protocol modules
+  compile nearly verbatim against a small `kernel` shim crate; only the KMS glue
+  (`drm_sink`, `vino.rs`) is rewritten against evdi and threads.
+- **Where the CPU saving should come from** (to be proven in step 6): SIMD
+  colour, transform and quantise; reuse of unchanged encoded strips; and an
+  encode-rate policy that keeps small updates (typing, cursor) immediate while
+  bounding how often a large region that changes on every frame (video in a
+  browser) is re-encoded.
+
+## Steps
+
+1. [x] Find DLM's encoder and recover the block transform; verify it bit-exact
+   against DLM's routine.
+2. [ ] `~/git/dl2`: kernel shim crate; port proto, crypto/HDCP/AKE, control
+   plane, session, profile, video/haar; unit tests, including known-answer
+   vectors taken from DLM's routine.
+3. [ ] z14 dev permissions (one local rebuild by the user): udev `uaccess` for
+   `17e9:*`, polkit lets `phonkd` stop/start `dlm.service`, evdi
+   `initial_device_count=2`.
+4. [ ] Bring-up with DLM stopped: USB identity descriptor -> HDCP 2.2 AKE ->
+   encrypted control -> EDID from both monitors.
+5. [ ] Video: evdi connectors from those EDIDs, mode set, first full frame, then
+   damage-driven strips; cursor.
+6. [ ] Measure dl2 against DLM on the same workload (process CPU, package power,
+   delivered fps) and optimise.
+7. [ ] nixconfig: package plus a `noughty.work.displaylink.backend = "dlm" |
+   "dl2"` option with a `dl2` service. DLM stays the default until dl2 wins.
+
+## Open decisions
+
+- **Userspace (chosen) vs Vino in-kernel.** The alternative is building FireBurn's
+  `vino` kernel branch (7.4-rc1 plus ~65 patches) as a z14 boot specialisation:
+  less porting, but an rc kernel on the work laptop, a sudo module reload or a
+  reboot for every fix, and no SIMD in the encoder.
+- **Publication.** Synaptics asserted GB2484736 and GB2485613 against Vino. dl2
+  stays a local repo with no remote, and this plan leaves out codec details.
+
+## Risks / rollout
+
+- This Vino revision has not been run on a dock. Ridge protocol details may need
+  debugging against the live dock.
+- A failed authentication or control session can leave the dock needing a
+  replug. DLM stays installed as the fallback (`systemctl start dlm`).
+- Vino's DFU firmware flashing is not ported, and dl2 never writes dock firmware.
+- Rollout: dl2 runs while DLM is stopped; per-host backend option; back out by
+  setting the backend to `dlm` and rebuilding.
