@@ -112,6 +112,9 @@
         config.allowUnfree = true;
       };
 
+      rustyTeamsVersion = "0.9.0";
+      rustyTeamsSha256 = "058732a1fd0fc5b2003e0b2538275ed84e37f3bd50e3c3a419cd76c7606ffa3b";
+
       # Re-pinned to 26.08.0.153, the current *tech preview* build (same GCC 11
       # line the expression is written against). Citrix rotates tech previews
       # out of the download portal and demotes old ones to "Earlier Versions",
@@ -202,6 +205,17 @@
           # let-bound above, not a pkgs attribute -- a `let` binding wins over
           # `with`, which is what makes naming it here work.
           ++ lib.optional config.noughty.work.citrix.enable citrixWorkspace;
+
+        services.flatpak.packages = lib.optionals (noughtyLib.isHost [ "blac" "z14" ]) [
+          {
+            appId = "io.github.danieldaeschle.RustyTeams";
+            sha256 = rustyTeamsSha256;
+            bundle = toString (pkgs.fetchurl {
+              url = "https://github.com/danieldaeschle/rusty-teams/releases/download/v${rustyTeamsVersion}/rusty-teams-${rustyTeamsVersion}-linux-x86_64.flatpak";
+              sha256 = rustyTeamsSha256;
+            });
+          }
+        ];
 
         # DisplayLink. Membership in this list is the *sole* gate on
         # nixos/modules/hardware/video/displaylink.nix (evdi kernel module,
