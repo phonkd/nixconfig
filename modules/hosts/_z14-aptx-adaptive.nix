@@ -1,0 +1,64 @@
+# aptX Adaptive codec plugin for PipeWire on z14 (theacrat/aptx-linux: a
+# clean-room Rust encoder, MIT). Called from modules/hosts/z14.nix with the
+# patched PipeWire; see plans/z14-aptx-adaptive.md.
+#
+# The build extracts the codec's numeric tables from Qualcomm's encoder
+# library and refuses it unless every table matches upstream's checksums
+# (spec/table-extraction.md). That library comes from the OnePlus 15 and is
+# a build-time input only. It is never committed or published:
+# blobs.home.phonkd.net is a tailnet-only Garage bucket (s3-garage.nix), so
+# 205-builder fetches it by fixed hash.
+{
+  rustPlatform,
+  fetchFromGitHub,
+  fetchurl,
+  pkg-config,
+  pipewire,
+}:
+let
+  vendorEncoder = fetchurl {
+    url = "https://blobs.home.phonkd.net/aptx-adaptive/libaptXAdaptiveEnc.so";
+    hash = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+  };
+in
+rustPlatform.buildRustPackage {
+  pname = "spa-codec-aptx-adaptive";
+  version = "0-unstable-2026-10-15";
+
+  src = fetchFromGitHub {
+    owner = "theacrat";
+    repo = "aptx-linux";
+    rev = "a30bbd8120f716312c082098a800e64a78e5fd87";
+    hash = "sha256-HttlN/9TJgdz4tZYqqHMrx+WNFlhet5uLSuKY8/Emd4=";
+  };
+
+  cargoHash = "sha256-J281BMJ87PlnDZuDzSdYMfONPXNEBsQkdwtIAsmEH4M=";
+
+  # pkg-config's libspa-0.2 plugindir is baked in as the fallback location
+  # of the real aptX plugin, which this one loads and passes aptX, aptX HD
+  # and aptX-LL through to (upstream ADR 0004). It must be the same PipeWire
+  # build that loads this plugin.
+  nativeBuildInputs = [ pkg-config ];
+  buildInputs = [ pipewire ];
+
+  env.APTX_ADAPTIVE_SO = "${vendorEncoder}";
+
+  cargoBuildFlags = [
+    "-p"
+    "spa-codec-aptx-adaptive"
+  ];
+  # The codec crate's reference-vector tests check the encoder, with the
+  # extracted tables, bit for bit against upstream's packets.
+  cargoTestFlags = [
+    "-p"
+    "aptx-adaptive"
+  ];
+
+  # Upstream's `aptx` slot: replace PipeWire's aptX codec plugin by putting
+  # this directory first in SPA_PLUGIN_DIR.
+  postInstall = ''
+    install -Dm644 "$out/lib/libspa_codec_aptx_adaptive.so" \
+      "$out/lib/spa-0.2/bluez5/libspa-codec-bluez5-aptx.so"
+    rm "$out/lib/libspa_codec_aptx_adaptive.so"
+  '';
+}

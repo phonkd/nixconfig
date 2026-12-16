@@ -42,8 +42,15 @@ vendor 0x000000d7, codec id 0x00ad. LC3 duplex stays the mode for using the mic.
 - [x] A2DP auto-connect retry in the z14 PipeWire patch (d8f3e04); rebuild z14.
 - [ ] Plug in the OnePlus 15 (USB debugging); check `/vendor/dsp/adsp` for the
       library and pull it. Fallback: OTA `payload.bin` -> `dsp` image.
-- [ ] Garage bucket + 201 traefik route; upload; fetch test from 205-builder.
-- [ ] Package the plugin; fail early if the build rejects the tables.
+- [x] Garage bucket + 201 traefik route (e285895; 201 deployed from branch
+      `deploy/201-blobs` = 937ed80 + this change, so 201 got nothing else).
+      HTTP 200 from z14 and 205-builder; not served via the public IP; no
+      listing. Uploads go through the S3 API pinned to 201's tailnet IP
+      (`curl --aws-sigv4 ... --resolve api.s3.w.phonkd.net:443:100.64.0.5`),
+      because z14 resolves `api.s3.w.phonkd.net` publicly and ipfilter 403s it.
+- [x] Package `modules/hosts/_z14-aptx-adaptive.nix` (source and cargo
+      hashes verified on 205-builder). Still to do: the blob hash and wiring.
+- [ ] Build with the blob; fail early if the build rejects the tables.
 - [ ] z14 drop-ins; rebuild; choose "A2DP Sink, codec aptX Adaptive" in
       pavucontrol; listening test; check the plugin's `aptx-adaptive: drift`
       journal line.
