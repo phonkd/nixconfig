@@ -179,11 +179,28 @@ LAN addresses: 201 → 192.168.3.201, 203 → 192.168.1.203, 205 → 192.168.3.2
       rule, matugen recolour, Monique profile apply, whichkey overlay.
 - [ ] blac — user, on blac, after pulling main (and `bedag-setup` 5c92b4d).
 
-**Found on the way, not caused by this migration (left as is):** 203's
-jellyfin, sabnzbd, seerr and the *arr apps listen on 127.0.0.1 only, so
-traefik on 201 gets 502 for them — `jellyfin.w.phonkd.net` returned 502 for
-all 580 requests in the 42 h before this rollout. nixflix upstream #456
-("openFirewall sets bind address to 0.0.0.0", after our pin) looks related.
+**Found on the way, not caused by this migration — fixed separately:**
+- [x] 203's jellyfin, sabnzbd, seerr and the *arr apps listened on 127.0.0.1
+      only, so traefik on 201 got 502 (`jellyfin.w.phonkd.net`: all 580
+      requests in the 42 h before the rollout). Cause: nixflix 4.0 (#364)
+      moved every web UI's default bind to 127.0.0.1; our lock crossed it in
+      `1d3145a` (2026-12-14). Fixed with each app's own nixflix option, no
+      input bump (`5ca95f2`, subagent, branch `jellyfin-bind`), deployed
+      2026-12-16. The *arrs go through `settings.server.bindAddress` (env
+      var), not `hostConfig.bindAddress`: nixflix's wait-for-api / *-config
+      units curl `http://<hostConfig.bindAddress>`, and `Host: 0.0.0.0` is a
+      400 under Allowed Hosts — a first deploy that way rolled back cleanly.
+      Exposure unchanged: 203's nftables still admits only 192.168.3.201
+      (checked from the LAN, the tailnet and 205: dropped). Upstream bug
+      (unfiled): the same curl breaks anyone on nixflix #456's
+      `openFirewall` default.
+- [x] 205-builder OOM-killed big C++ builds (78 kills, quickshell 0.3.2 alone
+      ~14.7 GB in 32 cc1plus with `cores = 0`). Now `cores = 6`,
+      `max-jobs = 4`, zram on; clients' `buildMachines` maxJobs 8→4
+      (aarch64 4→2), since 205's own max-jobs doesn't cap offloaded builds
+      (`d9e49e1`, subagent, branch `builder-oom`). Deployed 2026-12-16;
+      quickshell `--rebuild` on 205: ~6 min, ≤6 cc1plus, 0 new OOM kills,
+      deterministic. Clients pick up the new maxJobs on their next rebuild.
 
 **Monique (upstream gap, from the Lua port):** 0.8.3 and upstream main still
 send hyprlang `dispatch moveworkspacetomonitor` and `keyword windowrulev2` for
