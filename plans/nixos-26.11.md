@@ -147,6 +147,49 @@ LAN addresses: 201 → 192.168.3.201, 203 → 192.168.1.203, 205 → 192.168.3.2
 
 - [x] 206-dev — deployed 2026-12-16 via the jump; `running`, no failed units,
       tailnet back.
+- [x] 205-builder — via the jump; `running`, no failed units.
+- [x] ext-mail — over its public IP on :5432 (port 22 is closed there);
+      postfix, dovecot, kresd, synapse, postgres (17.11 → 17.12) all active.
+- [x] observability — public IP :5432; headscale, grafana, loki, mimir, alloy
+      active; tailnet peers reachable afterwards.
+- [x] 203-media — third attempt. 26.11 ships **Sonarr 5, Radarr 7, Prowlarr 3**
+      (majors) and Lidarr 3.1.6. They reject our `allowedHosts = "0.0.0.0"`
+      (now stripped as a bind address) and also reject empty ("required unless
+      auth is Enabled"); Lidarr 3.1.6 now requires one too. The `*-config` units
+      failed, deploy-rs rolled back — **after** the new versions had migrated
+      their DBs and 26.11's redis had written RDB v15, so the rolled-back 26.05
+      generation ran degraded (Sonarr/Lidarr "no such column", redis-immich and
+      redis-affine unable to load). Fixed forward: each app's own domain as
+      Allowed Hosts (`54ffc64`, `70f00ab`). Now `running`, no failed units, no
+      schema errors. Scheduled pre-upgrade backups from 2026-12-15 16:52 exist
+      in `/var/lib/nixflix/<app>/Backups/scheduled/`. Lesson: activation
+      failure + rollback is not free when a service migrates state on start.
+- [x] 201-mono — via the jump, last. Pre-deploy SQLite snapshots of paperless
+      and crowdsec in `/var/lib/pre-26.11-backup/` (root-only). crowdsec kept
+      its DB: firewall-bouncer and machine registrations valid, console sharing
+      as enrolled. paperless-ngx migrated to v3.5.1. Traefik serves (homepage,
+      vaultwarden, paperless→authelia, grafana, immich).
+- [x] Phase 2: Lua port landed on main (`c39bf43`, subagent, branch
+      `hyprland-lua`). `--verify-config` clean for z14 and blac; hy3 calls
+      checked against hy3 0.57.0's source with a stub (verify never loads
+      plugins).
+- [ ] z14 — closure pre-built on blac; user switches, then logs out at once
+      (a still-running 0.55 compositor gets reloaded with no hyprland.conf).
+      Check `hyprctl plugin list`, `hyprctl binds | grep -c hy3`, lid, blur
+      rule, matugen recolour, Monique profile apply, whichkey overlay.
+- [ ] blac — user, on blac, after pulling main (and `bedag-setup` 5c92b4d).
+
+**Found on the way, not caused by this migration (left as is):** 203's
+jellyfin, sabnzbd, seerr and the *arr apps listen on 127.0.0.1 only, so
+traefik on 201 gets 502 for them — `jellyfin.w.phonkd.net` returned 502 for
+all 580 requests in the 42 h before this rollout. nixflix upstream #456
+("openFirewall sets bind address to 0.0.0.0", after our pin) looks related.
+
+**Monique (upstream gap, from the Lua port):** 0.8.3 and upstream main still
+send hyprlang `dispatch moveworkspacetomonitor` and `keyword windowrulev2` for
+its popup; 0.57 rejects both. Monitor layouts work (it writes `monitors.lua`
+and reloads, given the default `hypr_config_format` "both"); workspace moves
+off a disabled monitor and the popup's rules don't.
 
 ## Open decisions
 
