@@ -1,6 +1,6 @@
 # Homelab hardening — public edge, tailnet trust, CVE alerting
 
-**Repo(s):** nixconfig   **Status:** in-progress (PRs open, not merged)
+**Repo(s):** nixconfig   **Status:** done (2026-12-17; follow-ups below)
 
 ## Goal
 
@@ -53,11 +53,29 @@ while reviewing (12.4 bound to loopback) was fixed there too (`5ca95f2`).
 
 ## Steps
 
-- [ ] PR 1 merged → apply policy in stages, tag nodes, rotate to a tagged
-      server key, expire the old keys, delete stale nodes; `deploy observability`
-- [ ] PR 2 merged → `deploy 201`, run its verification checklist
-- [ ] PR 3 merged → first scheduled/dispatched run; whitelist any false
-      positives with a comment and an `until` date
+- [x] PR #65 (edge) merged, `deploy 201` + `deploy 203`, checklist passed.
+      CrowdSec now parses traefik lines and fills the http-* buckets; vw
+      signups are refused (`is_signup_allowed()` false; the client's
+      `disableUserRegistration` stays false only because invitations are on).
+- [x] PR #66 (tailnet) merged. Headscale hardening deployed (gRPC on
+      loopback, :80 closed). Policy rolled out transitional → tagged →
+      final; live policy == repo file. Pre-auth key rotated to a `tag:server`
+      key (id 3), old keys 1/2 expired, 9 stale nodes deleted, all servers
+      redeployed. Rollout backups: `/var/backups/headscale/trust-rollout/`
+      on observability.
+- [x] PR #67 (CVE scan) merged.
+
+## Follow-ups (dated)
+
+- [ ] Turn on GitHub Issues, then dispatch `public-cve-scan` once; until
+      then its issue step fails.
+- [ ] ~2027-01-15: confirm hs.phonkd.net renewed over TLS-ALPN-01 (cert
+      expires 2027-02-14); if not, revert the headscale commit of #66.
+- [ ] Before 2027-03-16: the `tag:server` pre-auth key expires; only new
+      enrolments need it.
+- [ ] Not tested live: untrusted-device access (Mac/Windows were offline) and
+      the exit node from the phone. Covered by the policy's own tests.
+- [ ] agent-vms repo: drop `builder-client` from 204-agent (no SSH to 205).
 
 ## Decisions taken (user, 2026-12-14)
 
