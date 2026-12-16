@@ -25,23 +25,6 @@
       ...
     }:
     let
-      unstableAudio = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system};
-      # E requires gaming context for working LE Audio duplex. Keep the
-      # opt-in codec patch local to z14 and share it with WirePlumber's SPA loader.
-      pipewireGaming = unstableAudio.pipewire.overrideAttrs (old: {
-        patches = (old.patches or [ ]) ++ [ ../../patches/z14-pipewire-bap-context.patch ];
-      });
-
-      # aptX Adaptive for E's playback-only mode (plans/z14-aptx-adaptive.md).
-      # Built against the same PipeWire whose aptX plugin it replaces and
-      # passes aptX/aptX HD/aptX-LL through to; SPA_PLUGIN_DIR puts it first.
-      aptxAdaptive = unstableAudio.callPackage ./_z14-aptx-adaptive.nix { pipewire = pipewireGaming; };
-      aptxAdaptiveEnv = {
-        SPA_PLUGIN_DIR = "${aptxAdaptive}/lib/spa-0.2:${pipewireGaming}/lib/spa-0.2";
-        APTX_ADAPTIVE_SLOT = "aptx";
-        APTX_ADAPTIVE_DEFAULT_MODE = "hq";
-      };
-
       # Spotifast v0.12.0: current settings plus src/milkdrop/engine.rs defaults.
       # Share its downloaded presets/textures; seed a writable config so the
       # standalone player's settings UI can still save later adjustments.
@@ -242,49 +225,12 @@
       # itself -- see plans/auto-brightness-z14.md.
       hardware.sensor.iio.enable = true;
 
-      # The MT7922 supports LE Audio; PipeWire already includes the LC3 codec.
-      # Enable BlueZ's experimental interfaces and only the kernel ISO socket
-      # feature needed for BAP audio streams.
-      hardware.bluetooth.settings.General = {
-        Experimental = true;
-        KernelExperimental = "6fbaf188-05e0-496a-9885-d6ddfdb4e03e";
-      };
-      # 5.87 includes BAP endpoint-configuration and ASE control-point fixes;
-      # test these alongside the newer PipeWire for E's silent LC3 microphone.
-      hardware.bluetooth.package =
-        inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.bluez;
-
-      # PipeWire 1.6.9 plus opt-in gaming context for E's working LC3 duplex.
-      services.pipewire.package = pipewireGaming;
-      # WirePlumber loads the Bluetooth SPA plugins from its linked PipeWire.
-      services.pipewire.wireplumber.package =
-        (unstableAudio.wireplumber.override { pipewire = pipewireGaming; }).overrideAttrs (old: {
-          # Retain device rules before BlueZ negotiates on reconnect (0.5.18 regression).
-          patches = (old.patches or [ ]) ++ [ ../../patches/z14-wireplumber-bluez-device-lifetime.patch ];
-        });
-
-      # E sounds robotic with the automatic 7.5 ms high-reliability preset.
-      # 48_4_1 is listener-tested: 48 kHz stereo, 10 ms, 96 kbit/s per channel.
-      # Keep this tested duplex preset; for playback-only pick aptX Adaptive
-      # (or AAC, which E caps at 192 kbit/s) in pavucontrol.
-      services.pipewire.wireplumber.extraConfig."90-e-lc3" = {
-        "wireplumber.settings"."bluetooth.autoswitch-to-headset-profile" = false;
-        "monitor.bluez.rules" = [
-          {
-            matches = [ { "device.name" = "bluez_card.E4_58_BC_BE_26_6A"; } ];
-            actions.update-props = {
-              # Connect both audio bearers so pavucontrol offers AAC and LC3
-              # duplex after reconnecting, without manual ConnectProfile calls.
-              "bluez5.auto-connect" = [ "a2dp_sink" "bap_sink" "bap_source" ];
-              "bluez5.bap.preset" = "48_4_1";
-              # Same context and CIG in both directions: 240-byte stereo out,
-              # 120-byte mono in. Conversational context produced silent RX.
-              "bluez5.bap.context" = 8;
-              "bluez5.bap.cig" = 2;
-              "bluez5.bap.force-target-latency" = "low-latency";
-            };
-          }
-        ];
+      # E's LE Audio LC3 duplex and aptX Adaptive: modules/bluetooth-audio.
+      # The MT7922 supports LE Audio; its CIS SDU kernel patch above and the
+      # greeter guard on wireplumber below stay here.
+      noughty.bluetoothAudio = {
+        leAudio.enable = true;
+        aptxAdaptive.enable = true;
       };
 
       # CPU temperature. This Ryzen AI 7 445 (family 1Ah model 68h) has a
@@ -361,9 +307,7 @@
       # packaged unit wholesale instead of adding one line to it.
       systemd.user.services.pipewire = {
         overrideStrategy = "asDropin";
-        environment = aptxAdaptiveEnv // {
-          ACP_PATHS_DIR = "${acpMixerPaths}";
-        };
+        environment.ACP_PATHS_DIR = "${acpMixerPaths}";
       };
       systemd.user.services.wireplumber = {
         overrideStrategy = "asDropin";
@@ -371,9 +315,7 @@
         # precedes the real user's endpoints and can leave MT7922 CIS creation
         # stuck at Command Disallowed until the adapter is power-cycled.
         unitConfig.ConditionUser = "!greeter";
-        environment = aptxAdaptiveEnv // {
-          ACP_PATHS_DIR = "${acpMixerPaths}";
-        };
+        environment.ACP_PATHS_DIR = "${acpMixerPaths}";
       };
 
       # Auto-brightness consumer (hardware.sensor.iio above only wakes the

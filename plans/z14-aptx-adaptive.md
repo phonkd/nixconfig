@@ -70,6 +70,31 @@ vendor 0x000000d7, codec id 0x00ad. LC3 duplex stays the mode for using the mic.
 - [ ] Pick "A2DP Sink, codec aptX Adaptive" in pavucontrol; listening test;
       `aptx-adaptive: drift` / `level` journal lines.
 
+## Shared module and blac (2026-12-16)
+The stack moved out of `z14.nix` into `modules/bluetooth-audio/` (in
+`alwaysImport`): `noughty.bluetoothAudio.leAudio.enable` (unstable BlueZ +
+experimental ISO, patched PipeWire/WirePlumber, E's 48_4_1 gaming rule) and
+`noughty.bluetoothAudio.aptxAdaptive.enable` (plugin + SPA_PLUGIN_DIR, built
+against whatever `services.pipewire.package` the host runs). The PipeWire and
+WirePlumber patches lost their `z14-` prefix. z14 keeps the MT7922 CIS SDU
+kernel patch and the greeter guard. Both z14 and blac enable both switches.
+
+blac: Realtek RTL8922AU (`0bda:8922`, BT 5.3, `btusb.enable_autosuspend=n`)
+reports cis-central/cis-peripheral/iso-broadcaster. LC3 duplex is untested
+on it; aptX Adaptive needs only A2DP. E was not paired with blac yet.
+
+`main` moved to nixos-26.11 (a9350f2) while this landed, and z14/blac stay on
+26.05 until the Hyprland Lua port (plans/nixos-26.11.md). So blac builds from
+branch `desktops-26.05` = abd4187 (last 26.05 main, what z14 runs) + this
+refactor, from GitHub, so its own checkout and uncommitted changes stay
+untouched.
+
+- [ ] Build blac's system on blac (offloaded to 205); user switches.
+- [ ] Pair E with blac (E in pairing mode; `bluetoothctl` over ssh).
+- [ ] aptX Adaptive on blac; then try LC3 duplex on the Realtek.
+- [ ] z14 picks up the refactor with its next rebuild (no behaviour change;
+      PipeWire rebuilds because the patch file names changed).
+
 ## Open decisions
 - **Bucket name / scope:** `blobs.home.phonkd.net` as a general place for
   private build inputs (Citrix could move there later). Alternative: a
