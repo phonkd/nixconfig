@@ -1,0 +1,48 @@
+# Findings the public-service CVE scan (scripts/public-cve-scan.sh) has
+# judged not to apply. Format: `man 5 vulnix-whitelist`.
+#
+# Rules for every entry:
+#   - `comment` says why it does not apply, or what fix we are waiting for
+#     (+ `issue_url` when one is in flight upstream).
+#   - `until` is ~90 days out. vulnix ignores an expired entry, so the finding
+#     comes back and gets judged again instead of being forgiven forever.
+#     Stagger the dates so they don't all expire in the same week.
+#   - Scope by CVE: ["pkg"] with `cve = [...]`, so a new CVE on the same
+#     package still reports. Never a bare ["pkg"]: that mutes it for good.
+#     ["*"] with `cve` only for a CVE that is wrong for every package.
+#   - Section names are the quoted vulnix pname: ["dovecot"], not [dovecot].
+
+["dovecot"]
+cve = [
+  "CVE-2025-59028",
+  "CVE-2025-59032",
+  "CVE-2026-0394",
+  "CVE-2026-24031",
+  "CVE-2026-27851",
+  "CVE-2026-27859",
+  "CVE-2026-27860",
+  "CVE-2026-33603",
+  "CVE-2026-40016",
+  "CVE-2026-40020",
+  "CVE-2026-42006",
+]
+comment = "vulnix ignores the CPE vendor. NVD lists each CVE for community dovecot (fixed by 2.4.4 at the latest) and for open-xchange's Dovecot Pro (< 3.1.x); only the 3.x range matches our 2.4.5."
+until = "2027-03-14"
+
+["grafana"]
+cve = ["CVE-2023-34111"]
+comment = "Name collision: a GitHub Actions command injection in taosdata/grafanaplugin (CPE vendor tdengine), not in Grafana."
+until = "2027-03-21"
+
+# "synapse" is the stand-in name from modules/security/public-surface.nix.
+["synapse"]
+cve = [
+  "CVE-2021-44226",
+  "CVE-2022-47631",
+  "CVE-2022-47632",
+  "CVE-2025-9869",
+  "CVE-2025-9870",
+  "CVE-2025-9871",
+]
+comment = "Name collision: Razer Synapse 3 (Windows, CPE vendor razer), whose 3.x ranges match Matrix Synapse 1.x. Real Synapse CVEs are filed as matrix:synapse / element:synapse."
+until = "2027-03-28"
