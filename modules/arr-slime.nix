@@ -259,8 +259,8 @@
 
             sonarr = {
               enable = true;
-              # Ahead of Sonarr 4.0.20's Allowed Hosts rule -- see prowlarr below.
-              settings.server.allowedHosts = "0.0.0.0";
+              # Empty = any host; Sonarr 5 rejects 0.0.0.0 -- see prowlarr below.
+              settings.server.allowedHosts = "";
               config = {
                 apiKey._secret = "/run/secrets/sonarr-api-key";
                 hostConfig = {
@@ -272,8 +272,8 @@
             };
             radarr = {
               enable = true;
-              # Ahead of Radarr 6.4.4's Allowed Hosts rule -- see prowlarr below.
-              settings.server.allowedHosts = "0.0.0.0";
+              # Empty = any host; Radarr 7 rejects 0.0.0.0 -- see prowlarr below.
+              settings.server.allowedHosts = "";
               config = {
                 apiKey._secret = "/run/secrets/radarr-api-key";
                 hostConfig = {
@@ -285,6 +285,10 @@
             };
             lidarr = {
               enable = true;
+              # Lidarr 3.1.6 is where Prowlarr 2.6.3 was: Allowed Hosts required,
+              # 0.0.0.0 still accepted -- see prowlarr below. Flip to "" when it
+              # gets the newer rule.
+              settings.server.allowedHosts = "0.0.0.0";
               config = {
                 apiKey._secret = "/run/secrets/lidarr-api-key";
                 hostConfig = {
@@ -297,15 +301,18 @@
 
             prowlarr = {
               enable = true;
-              # Prowlarr >= 2.6.3 rejects the host-config PUT (HTTP 400, "Allowed
-              # Hosts is required when 'Authentication Required' is not 'Enabled'")
-              # and nixflix has no option for it -- so prowlarr-config failed every
-              # activation. 0.0.0.0 passes the validator and is ASP.NET Core's
-              # any-host wildcard: nothing gets restricted, and nixflix's own calls
-              # to http://0.0.0.0:9696 keep working. Radarr >= 6.4.4 and Sonarr
-              # >= 4.0.20 carry the same rule, so they get it pre-emptively above;
-              # Lidarr has it only on develop so far and will need it next.
-              settings.server.allowedHosts = "0.0.0.0";
+              # nixflix echoes the app's current Allowed Hosts back in its
+              # host-config PUT, and has no option of its own for it, so it is
+              # set here (as an env var, which beats config.xml). Two Servarr
+              # rules in turn: first (Prowlarr 2.6.3, Sonarr 4.0.20, Radarr
+              # 6.4.4, Lidarr 3.1.6) it is *required* unless auth is 'Enabled',
+              # and 0.0.0.0 -- ASP.NET Core's any-host wildcard -- passed; then
+              # (Prowlarr 3, Sonarr 5, Radarr 7, nixos-26.11) 0.0.0.0 is rejected
+              # ("not host names, leave empty to allow all hosts") and empty
+              # means any host. Either way nothing is restricted, and nixflix's
+              # own calls to http://0.0.0.0:<port> keep working. A stale 0.0.0.0
+              # left in config.xml is why "" has to be explicit, not just unset.
+              settings.server.allowedHosts = "";
               config = {
                 apiKey._secret = "/run/secrets/prowlarr-api-key";
                 hostConfig = {
