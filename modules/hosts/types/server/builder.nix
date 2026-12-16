@@ -103,16 +103,19 @@
         "nixremote"
       ];
 
-      # Sized to 205's 15 GB RAM, not its 30 vCPUs (nix.gc is handled by
+      # Sized to 205's 15 GB RAM, not its vCPU count (nix.gc is handled by
       # server-globalconfig). With cores = 0 a single C++ job ran 30
       # parallel compilers: quickshell 0.3.2 alone (Qt + precompiled
       # headers) held ~14.7 GB in 32 cc1plus processes, about 0.5 GB each
       # and up to 0.85 GB, and was OOM-killed over and over (2026-12-16).
       # Lowering max-jobs alone could not have fixed that, so `cores` is the
       # main lever. `max-jobs` multiplies it, so 4 jobs x 6 cores = 24
-      # compilers, about 12 GB in the worst case and still about 80% of the
-      # CPUs. Most derivations are small and single-threaded, so they gain
-      # more from parallel jobs than from cores; 4 jobs keeps them flowing.
+      # compilers, about 12 GB in the worst case. 205 went from 30 to 15
+      # vCPUs with Proxmox's `cpu: host` (2026-12-16, for nested KVM), so
+      # that cap oversubscribes the CPU; RAM is what OOM-killed builds, and
+      # most derivations don't keep all their cores busy anyway. Most are
+      # small and single-threaded, so they gain more from parallel jobs than
+      # from cores; 4 jobs keeps them flowing.
       #
       # 205 applies `cores` to every build it runs, offloaded ones included.
       # `max-jobs` here only caps builds started on 205 itself: each daemon

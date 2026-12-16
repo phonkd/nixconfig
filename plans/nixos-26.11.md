@@ -196,11 +196,16 @@ LAN addresses: 201 → 192.168.3.201, 203 → 192.168.1.203, 205 → 192.168.3.2
       `openFirewall` default; its VM test fails on nixflix main, passes with
       the fix). The env-var bind is marked as a workaround in arr-slime.nix,
       to drop once #465 is in our lock.
-- [ ] 205 advertises `kvm` and `nixos-test` in its system-features but has no
-      `/dev/kvm` (Proxmox VM without nested virtualisation, no vmx/svm in
-      cpuinfo). NixOS VM tests sent to it run under TCG and time out; they
-      had to run on blac. Fix in Proxmox (CPU type `host` + nested) or drop
-      the two features from 205 and the clients' buildMachines.
+- [x] 205 advertised `kvm` and `nixos-test` without `/dev/kvm` (Proxmox VM
+      without nested virtualisation), so VM tests sent to it ran under TCG and
+      timed out. Fixed 2026-12-16: user set CPU type `host` in Proxmox (nested
+      was already `Y` for kvm_intel on oldblac) and rebooted. `/dev/kvm` and
+      the vmx flag are present now; a VM test runs at KVM speed (Radarr's DB
+      migration at ~30 s instead of ~174 s) and fails only on the bug it tests.
+      Side effect: 205 now has **15 vCPUs instead of 30** (Proxmox `cores: 15`,
+      one socket). The 6-core/4-job cap is unchanged — RAM, not CPU, was the
+      OOM constraint. `nix-daemon` being `inactive` there after the reboot was
+      normal: it's socket-activated, not enabled.
 - [x] 205-builder OOM-killed big C++ builds (78 kills, quickshell 0.3.2 alone
       ~14.7 GB in 32 cc1plus with `cores = 0`). Now `cores = 6`,
       `max-jobs = 4`, zram on; clients' `buildMachines` maxJobs 8→4
