@@ -177,7 +177,11 @@ LAN addresses: 201 → 192.168.3.201, 203 → 192.168.1.203, 205 → 192.168.3.2
       (a still-running 0.55 compositor gets reloaded with no hyprland.conf).
       Check `hyprctl plugin list`, `hyprctl binds | grep -c hy3`, lid, blur
       rule, matugen recolour, Monique profile apply, whichkey overlay.
-- [ ] blac — user, on blac, after pulling main (and `bedag-setup` 5c92b4d).
+- [ ] blac — 26.11 closure pre-built **on blac** (`4rwrdyk…`, from main
+      `02e3518`), its generated hyprland.lua verifies `config ok` with blac's
+      real monitors.lua. blac's checkout is level with origin/main. User
+      switches with `nixos-rebuild switch --flake ~/git/nixconfig#blac
+      --impure --option builders ''`, then logs out at once.
 
 **Found on the way, not caused by this migration — fixed separately:**
 - [x] 203's jellyfin, sabnzbd, seerr and the *arr apps listened on 127.0.0.1
