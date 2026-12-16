@@ -167,6 +167,18 @@
         ncdu
         gnused
         zsh-forgit
+        (writeShellApplication {
+          name = "slop-update";
+          runtimeInputs = [
+            python3
+            gh
+            fzf
+          ];
+          # Run from the writable checkout, as changes are made to its Nix files.
+          text = ''
+            exec python3 "''${NIXCONFIG_DIR:-$HOME/git/nixconfig}/scripts/update-app-pins.py" "$@"
+          '';
+        })
       ];
       # atuin only records history (with the directory each command ran in);
       # it has no UI of its own here -- see ctrl-d on fzf's Ctrl-R below.
