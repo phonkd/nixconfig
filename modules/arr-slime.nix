@@ -200,6 +200,11 @@
           # extraInputRules requires the nftables backend.
           networking.nftables.enable = true;
           # Open every port to the reverse-proxy host (201) only.
+          # This rule, not the bind address, is what keeps the web UIs below
+          # private: since nixflix 4.0 they default to 127.0.0.1, where 201's
+          # traefik and homepage can't reach them (502), so each one is bound
+          # to 0.0.0.0 explicitly. Not via nixflix's `openFirewall`, which
+          # would also open the port to the whole LAN and the tailnet.
           networking.firewall.extraInputRules = ''
             ip saddr 192.168.3.201 accept
           '';
@@ -260,7 +265,8 @@
             sonarr = {
               enable = true;
               # See prowlarr below.
-              settings.server.allowedHosts = "sonarr.home.phonkd.net";
+              settings.server.allowedHosts = "sonarr.home.phonkd.net,192.168.3.203";
+              settings.server.bindAddress = "0.0.0.0";
               config = {
                 apiKey._secret = "/run/secrets/sonarr-api-key";
                 hostConfig = {
@@ -273,7 +279,8 @@
             radarr = {
               enable = true;
               # See prowlarr below.
-              settings.server.allowedHosts = "radarr.home.phonkd.net";
+              settings.server.allowedHosts = "radarr.home.phonkd.net,192.168.3.203";
+              settings.server.bindAddress = "0.0.0.0";
               config = {
                 apiKey._secret = "/run/secrets/radarr-api-key";
                 hostConfig = {
@@ -286,7 +293,8 @@
             lidarr = {
               enable = true;
               # See prowlarr below.
-              settings.server.allowedHosts = "lidarr.home.phonkd.net";
+              settings.server.allowedHosts = "lidarr.home.phonkd.net,192.168.3.203";
+              settings.server.bindAddress = "0.0.0.0";
               config = {
                 apiKey._secret = "/run/secrets/lidarr-api-key";
                 hostConfig = {
@@ -307,10 +315,20 @@
               # current value back in its host-config PUT and has no option of
               # its own, so it is set here (env var, which beats config.xml).
               # Requests for localhost, 127.0.0.1, [::1] and the machine's own
-              # hostname are always accepted; every client reaches these on
-              # 127.0.0.1 (the bind address), so the app's own domain is just
-              # the name the validator wants, and covers traefik's Host header.
-              settings.server.allowedHosts = "prowlarr.home.phonkd.net";
+              # hostname are always accepted (nixflix's own units use
+              # 127.0.0.1). Anything else is a 400, so list what 201 sends:
+              # the app's domain (traefik passes the client's Host header) and
+              # 192.168.3.203 (homepage's widget calls the IP directly).
+              settings.server.allowedHosts = "prowlarr.home.phonkd.net,192.168.3.203";
+              # Reachable from 201; see the firewall rule above. Through the
+              # env var on purpose, NOT hostConfig.bindAddress: nixflix's
+              # wait-for-api and *-config units curl http://<bindAddress>, and
+              # `Host: 0.0.0.0` is a 400 that Allowed Hosts can't admit (the
+              # app strips 0.0.0.0 from it), so every *-config unit times out
+              # and the deploy rolls back -- seen live. hostConfig.bindAddress
+              # stays 127.0.0.1 for nixflix's own calls; the env var beats the
+              # config.xml value it writes.
+              settings.server.bindAddress = "0.0.0.0";
               config = {
                 apiKey._secret = "/run/secrets/prowlarr-api-key";
                 hostConfig = {
@@ -353,6 +371,10 @@
                 in
                 sabnzbdPkgs.sabnzbd;
               settings.misc.port = 8080;
+              # Reachable from 201; see the firewall rule above. IP Host
+              # headers (homepage's widget) always pass SABnzbd's hostname
+              # check; traefik's needs the whitelist entry.
+              settings.misc.host = "0.0.0.0";
               settings.misc.host_whitelist = "sabnzbd.home.phonkd.net";
               # SABnzbd's own `inet_exposure` guard (default 0 = no external
               # access) reads the *forwarded* client IP, not the TCP peer, so a
@@ -392,6 +414,8 @@
               # 3.5 includes the avatar traversal and credential-disclosure
               # fixes and is required by the current nixflix module.
               package = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.seerr;
+              # Reachable from 201; see the firewall rule above.
+              bindAddress = "0.0.0.0";
               apiKey._secret = "/run/secrets/seerr-api-key";
               sonarr.main = {
                 apiKey._secret = "/run/secrets/sonarr-api-key";
@@ -407,6 +431,9 @@
               # migrated offline before selecting it (see the migration plan).
               package = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.jellyfin;
               apiKey._secret = "/run/secrets/jellyfin-api-key";
+              # Reachable from 201; see the firewall rule above. nixflix maps
+              # the wildcard back to 127.0.0.1 for its own API calls.
+              network.localNetworkAddresses = [ "0.0.0.0" ];
               users.phonkd = {
                 password._secret = "/run/secrets/jellyfin-admin-password";
                 policy.isAdministrator = true;
