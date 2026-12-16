@@ -45,6 +45,20 @@
             ipfilter = true;
           };
         };
+        # Private build inputs (vendor blobs such as z14's aptX Adaptive
+        # encoder library), fetched by pkgs.fetchurl with a fixed hash so
+        # 205-builder needs no requireFile step. Bucket global alias =
+        # this domain, website access on. Tailnet/LAN only, never public.
+        s3-blobs = {
+          ip = "127.0.0.1";
+          port = 3902;
+          dashboard.enable = false;
+          traefik = {
+            enable = true;
+            domain = "blobs.home.phonkd.net";
+            ipfilter = true;
+          };
+        };
         s3-apk-mirror = {
           ip = "127.0.0.1";
           port = 3902;
