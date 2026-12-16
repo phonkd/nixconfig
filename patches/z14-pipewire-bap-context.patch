@@ -11,8 +11,15 @@ Reconnect also exposed a null-settings capability probe in codec_select_config.
 Use an empty dictionary there, and avoid an old asynchronously destroyed SPA
 device clearing the replacement device's settings.
 
-Local patch: remove when upstream provides equivalent context/preset control
-and settings lifetime/null-probe handling.
+Also request missing auto-connect profiles once per new connection. When E
+reconnected over LE only, its LE microphone alone satisfied the "one direction
+connected" check, so the device was marked connected before the reconnect timer
+ran and A2DP was never requested; AAC and aptX Adaptive need that classic link.
+A profile lost later in the same connection is not retried, so a multipoint
+headset that moved to another host is not pulled back.
+
+Local patch: remove when upstream provides equivalent context/preset control,
+settings lifetime/null-probe handling and auto-connect retry.
 
 --- a/spa/plugins/bluez5/bap-codec-lc3.c
 +++ b/spa/plugins/bluez5/bap-codec-lc3.c
@@ -96,3 +103,27 @@ and settings lifetime/null-probe handling.
  		spa_hook_remove(&this->bt_dev_listener);
  	}
  
+--- a/spa/plugins/bluez5/bluez5-dbus.c
++++ b/spa/plugins/bluez5/bluez5-dbus.c
+@@ -2389,8 +2389,21 @@ int spa_bt_device_check_profiles(struct spa_bt_device *device, bool force)
+ 		device_stop_timer(device);
+ 		device_connected(monitor, device, BT_DEVICE_DISCONNECTED);
+ 	} else if (force || ((direction_connected || all_connected) && set_connected && connected_profiles)) {
++		/* One satisfied direction (e.g. an LE Audio microphone) marks the device
++		 * connected before the reconnect timer runs, so auto-connect profiles
++		 * such as A2DP are never requested. Try them once per new connection;
++		 * a profile dropped later in the same connection is left alone, so a
++		 * multipoint headset that moved to another host is not pulled back.
++		 */
++		bool retry = !all_connected &&
++			device->reconnect_state != BT_DEVICE_RECONNECT_STOP;
++
+ 		device_stop_timer(device);
+ 		device_connected(monitor, device, BT_DEVICE_CONNECTED);
++
++		if (retry && device->paired && device->trusted && !device->blocked &&
++				device->reconnect_profiles != 0)
++			reconnect_device_profiles(device);
+ 	} else {
+ 		/* The initial reconnect event has not been triggered,
+ 		 * the connecting is triggered by bluez. */
