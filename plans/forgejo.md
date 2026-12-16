@@ -1,6 +1,7 @@
 # Forgejo on 201-mono
 
-**Repo(s):** nixconfig   **Status:** in-progress
+**Repo(s):** nixconfig   **Status:** done (server side). The client ssh
+block lands on z14/Mac at their next rebuild. "Later" items are not scheduled.
 
 ## Goal
 
@@ -53,10 +54,17 @@ Plain nixpkgs `services.forgejo`. No flake input, no glue code.
 - [x] authelia: add `git.home.phonkd.net` to the own-login bypass rule.
 - [x] home-manager ssh client block for `git.home.phonkd.net` in
       `modules/hosts/types/minimal/default.nix`.
-- [ ] `deploy 201`, then check: unit active, `https://git.home.phonkd.net`
-      200, `ssh -p 2222 git@git.home.phonkd.net` answers.
-- [ ] Create the admin user, add the `id_ed25519_priv` public key, and run a
-      test push/clone over SSH.
+- [x] `deploy 201`, then check: unit active, `https://git.home.phonkd.net`
+      200, `ssh -p 2222 git@git.home.phonkd.net` answers. (2026-12-16:
+      forgejo-lts 15.0.13 up, cert issued on first hit, 2222 answers from z14.)
+- [x] Create the admin user, add the `id_ed25519_priv` public key, and run a
+      test push/clone over SSH. (Admin `phonkd` <phonkd@phonkd.net> exists
+      with must-change-password set. SSH push/clone and HTTPS clone through
+      traefik+authelia verified with a throwaway repo, which was then deleted
+      along with the bootstrap token.)
+- [ ] Rebuild z14 / the Mac so they get the `git.home.phonkd.net` ssh block.
+      Until then they send it through the bedag SOCKS catch-all. Needs sudo,
+      so the user does this.
 
 ## Later (not in this slice)
 
