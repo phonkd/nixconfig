@@ -32,13 +32,18 @@
       # Port 22 here is Tailscale SSH (each host's real sshd is on :5432), so
       # the connection is authorised by tailnet identity + the headscale
       # ACL; sshKey below is belt-and-braces for if that path ever goes away.
+      #
+      # maxJobs is what actually caps how many builds this client runs on
+      # 205 at once; 205's own max-jobs doesn't apply to offloaded builds.
+      # It matches builder-server's max-jobs. The memory sizing is explained
+      # there. Builds beyond the cap run locally if this host's max-jobs > 0.
       nix.buildMachines = [
         {
           hostName = "100.64.0.2";
           sshUser = "nixremote";
           sshKey = config.sops.secrets."nixremote_key".path;
           system = "x86_64-linux";
-          maxJobs = 8;
+          maxJobs = 4;
           speedFactor = 2;
           supportedFeatures = [
             "nixos-test"
@@ -54,12 +59,14 @@
         # less than the native entry: no "kvm" (needs an aarch64 host CPU),
         # no "nixos-test" (qemu-user can't boot a VM), lower
         # speedFactor/maxJobs so it never out-ranks a real aarch64 machine.
+        # Its slots draw on the same 15 GB as the native entry's; keeping
+        # them half as many bounds a client's combined load on 205.
         {
           hostName = "100.64.0.2";
           sshUser = "nixremote";
           sshKey = config.sops.secrets."nixremote_key".path;
           system = "aarch64-linux";
-          maxJobs = 4;
+          maxJobs = 2;
           speedFactor = 1;
           supportedFeatures = [ "big-parallel" ];
         }
@@ -96,8 +103,37 @@
         "nixremote"
       ];
 
-      # Build throughput (nix.gc is handled by server-globalconfig).
-      nix.settings.max-jobs = 8;
+      # Sized to 205's 15 GB RAM, not its 30 vCPUs (nix.gc is handled by
+      # server-globalconfig). With cores = 0 a single C++ job ran 30
+      # parallel compilers: quickshell 0.3.2 alone (Qt + precompiled
+      # headers) held ~14.7 GB in 32 cc1plus processes, about 0.5 GB each
+      # and up to 0.85 GB, and was OOM-killed over and over (2026-12-16).
+      # Lowering max-jobs alone could not have fixed that, so `cores` is the
+      # main lever. `max-jobs` multiplies it, so 4 jobs x 6 cores = 24
+      # compilers, about 12 GB in the worst case and still about 80% of the
+      # CPUs. Most derivations are small and single-threaded, so they gain
+      # more from parallel jobs than from cores; 4 jobs keeps them flowing.
+      #
+      # 205 applies `cores` to every build it runs, offloaded ones included.
+      # `max-jobs` here only caps builds started on 205 itself: each daemon
+      # connection schedules its own builds, so offloaded concurrency is the
+      # clients' buildMachines maxJobs (builder-client above, mac.nix). Keep
+      # them equal.
+      nix.settings.cores = 6;
+      nix.settings.max-jobs = 4;
       nix.optimise.automatic = true;
+
+      # No swap at all before this (server-globalconfig: swapDevices = [ ]),
+      # so any spike past RAM killed a compiler and failed its build; Nix
+      # doesn't retry. The cap above covers the usual load. zram absorbs the
+      # rare tail when several heavy builds or links coincide: compiler heaps
+      # compress roughly 3:1, and CPU is the resource 205 has spare. Disk
+      # swap would compete with the store on a 77%-full disk.
+      #
+      # systemd-oomd stays at the NixOS default (running, managing nothing).
+      # oomd kills a whole cgroup, and nix-daemon.service holds the daemon
+      # plus every client's in-flight builds. The kernel OOM killer picks
+      # the single largest process, which costs less.
+      zramSwap.enable = true;
     };
 }

@@ -185,7 +185,11 @@
           sshUser = "nixremote";
           sshKey = "/Users/phonkd/.ssh/nixremote_ed25519";
           system = "x86_64-linux";
-          maxJobs = 8;
+          # Caps this client's concurrent builds on 205 (205's own max-jobs
+          # doesn't apply to offloaded builds). Keep it equal to builder-server's
+          # max-jobs in modules/hosts/types/server/builder.nix, which sizes
+          # it to 205's RAM.
+          maxJobs = 4;
           speedFactor = 2;
           supportedFeatures = [
             "nixos-test"
@@ -203,7 +207,7 @@
           sshUser = "nixremote";
           sshKey = "/Users/phonkd/.ssh/nixremote_ed25519";
           system = "aarch64-linux";
-          maxJobs = 4;
+          maxJobs = 2;
           speedFactor = 1;
           supportedFeatures = [ "big-parallel" ];
         }
