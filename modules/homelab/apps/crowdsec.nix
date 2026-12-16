@@ -51,13 +51,24 @@
           {
             # Traefik logs come from Loki rather than the local journal:
             # traefik ships app+access logs to Loki via OTLP (traefik.nix), and
-            # crowdsec tails the query below via Loki's websocket API.
+            # crowdsec polls the query below through Loki's query_range API.
             # labels.type feeds the s00-raw non-syslog parser, which sets
             # program="traefik" — the hub traefik parser's filter matches on
             # that.
+            #
+            # The query does two things before crowdsec sees a line. Measured
+            # on 2026-12-14, the bare selector left all 413k lines unparsed:
+            # - `DownstreamStatus != ""` keeps access-log lines only. The
+            #   traefik app log shares service_name and has no parser here;
+            #   only access lines carry that structured-metadata field.
+            # - `trim`: traefik's OTLP access-log body is the CLF line plus a
+            #   trailing "\n", and the hub parser's CLF grok is anchored on
+            #   `ms$`, which a trailing newline never matches.
+            # This only rewrites what crowdsec reads. The structured-metadata
+            # fields stay in Loki for debugging.
             source = "loki";
             url = "http://100.64.0.4:3100";
-            query = ''{service_name="traefik"}'';
+            query = ''{service_name="traefik"} | DownstreamStatus != "" | line_format "{{ __line__ | trim }}"'';
             labels.type = "traefik";
             # Do NOT make startup depend on the tailnet being converged. By
             # default the datasource probes <url>/ready before acquisition
