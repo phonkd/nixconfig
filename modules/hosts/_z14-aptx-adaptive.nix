@@ -17,8 +17,10 @@
 }:
 let
   vendorEncoder = fetchurl {
+    # OnePlus 15 CPH2747 16.0.2.401(EX01) dsp.img, adsp/; its sections match
+    # upstream's known-good build identity (spec/table-extraction.md §1).
     url = "https://blobs.home.phonkd.net/aptx-adaptive/libaptXAdaptiveEnc.so";
-    hash = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+    hash = "sha256-GsiBVxzR200lYRPURIMEAW3nP+3rwFmCSxsu0JWZ8Mk=";
   };
 in
 rustPlatform.buildRustPackage {

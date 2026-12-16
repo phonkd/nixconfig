@@ -40,8 +40,17 @@ vendor 0x000000d7, codec id 0x00ad. LC3 duplex stays the mode for using the mic.
 
 ## Steps
 - [x] A2DP auto-connect retry in the z14 PipeWire patch (d8f3e04); rebuild z14.
-- [ ] Plug in the OnePlus 15 (USB debugging); check `/vendor/dsp/adsp` for the
-      library and pull it. Fallback: OTA `payload.bin` -> `dsp` image.
+- [x] Vendor library. The phone (CPH2747 17.0.0.102, SM8850, not rooted)
+      won't let adb read `/vendor/dsp`: it is a separate partition (sde53)
+      that shell can't even stat. Took `dsp.img` from spike0en/oneplus_archive
+      `CPH2747_16.0.2.401(EX01)_EU` firmware.7z (unmodified OTA images;
+      sha256 matches the release's hash file) and dumped
+      `adsp/libaptXAdaptiveEnc.so` with debugfs. Its .text/.rodata/
+      .data.rel.ro/.data addresses, sizes and SHA-256s match upstream's
+      known-good identity exactly. File sha256 1ac88157...f0c9, at
+      `blobs.home.phonkd.net/aptx-adaptive/libaptXAdaptiveEnc.so`. The same
+      image also has Enc3/Enc4 and `spf-aptx-adaptive3-ble-enc` (aptX
+      Adaptive over LE), which are not used here.
 - [x] Garage bucket + 201 traefik route (e285895; 201 deployed from branch
       `deploy/201-blobs` = 937ed80 + this change, so 201 got nothing else).
       HTTP 200 from z14 and 205-builder; not served via the public IP; no
@@ -50,10 +59,16 @@ vendor 0x000000d7, codec id 0x00ad. LC3 duplex stays the mode for using the mic.
       because z14 resolves `api.s3.w.phonkd.net` publicly and ipfilter 403s it.
 - [x] Package `modules/hosts/_z14-aptx-adaptive.nix` (source and cargo
       hashes verified on 205-builder). Still to do: the blob hash and wiring.
-- [ ] Build with the blob; fail early if the build rejects the tables.
-- [ ] z14 drop-ins; rebuild; choose "A2DP Sink, codec aptX Adaptive" in
-      pavucontrol; listening test; check the plugin's `aptx-adaptive: drift`
-      journal line.
+- [x] Build with the blob (205-builder): tables accepted; 97 upstream tests
+      pass (92 codec unit tests incl. reference packets, no-alloc, sample
+      rates). The plugin exports `spa_handle_factory_enum`.
+- [x] z14 wiring: `aptxAdaptiveEnv` on the pipewire/wireplumber drop-ins.
+- [ ] Rebuild z14 (needs the user's sudo); restart pipewire+wireplumber;
+      check the WirePlumber log for `aptx-adaptive: aptX passthrough`.
+- [ ] A2DP retry test: drop A2DP and reconnect E over LE only; A2DP should
+      come back on its own.
+- [ ] Pick "A2DP Sink, codec aptX Adaptive" in pavucontrol; listening test;
+      `aptx-adaptive: drift` / `level` journal lines.
 
 ## Open decisions
 - **Bucket name / scope:** `blobs.home.phonkd.net` as a general place for

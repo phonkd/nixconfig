@@ -32,6 +32,16 @@
         patches = (old.patches or [ ]) ++ [ ../../patches/z14-pipewire-bap-context.patch ];
       });
 
+      # aptX Adaptive for E's playback-only mode (plans/z14-aptx-adaptive.md).
+      # Built against the same PipeWire whose aptX plugin it replaces and
+      # passes aptX/aptX HD/aptX-LL through to; SPA_PLUGIN_DIR puts it first.
+      aptxAdaptive = unstableAudio.callPackage ./_z14-aptx-adaptive.nix { pipewire = pipewireGaming; };
+      aptxAdaptiveEnv = {
+        SPA_PLUGIN_DIR = "${aptxAdaptive}/lib/spa-0.2:${pipewireGaming}/lib/spa-0.2";
+        APTX_ADAPTIVE_SLOT = "aptx";
+        APTX_ADAPTIVE_DEFAULT_MODE = "hq";
+      };
+
       # Spotifast v0.12.0: current settings plus src/milkdrop/engine.rs defaults.
       # Share its downloaded presets/textures; seed a writable config so the
       # standalone player's settings UI can still save later adjustments.
@@ -255,7 +265,8 @@
 
       # E sounds robotic with the automatic 7.5 ms high-reliability preset.
       # 48_4_1 is listener-tested: 48 kHz stereo, 10 ms, 96 kbit/s per channel.
-      # Keep this tested duplex preset; use AAC for playback-only in pavucontrol.
+      # Keep this tested duplex preset; for playback-only pick aptX Adaptive
+      # (or AAC, which E caps at 192 kbit/s) in pavucontrol.
       services.pipewire.wireplumber.extraConfig."90-e-lc3" = {
         "wireplumber.settings"."bluetooth.autoswitch-to-headset-profile" = false;
         "monitor.bluez.rules" = [
@@ -350,7 +361,9 @@
       # packaged unit wholesale instead of adding one line to it.
       systemd.user.services.pipewire = {
         overrideStrategy = "asDropin";
-        environment.ACP_PATHS_DIR = "${acpMixerPaths}";
+        environment = aptxAdaptiveEnv // {
+          ACP_PATHS_DIR = "${acpMixerPaths}";
+        };
       };
       systemd.user.services.wireplumber = {
         overrideStrategy = "asDropin";
@@ -358,7 +371,9 @@
         # precedes the real user's endpoints and can leave MT7922 CIS creation
         # stuck at Command Disallowed until the adapter is power-cycled.
         unitConfig.ConditionUser = "!greeter";
-        environment.ACP_PATHS_DIR = "${acpMixerPaths}";
+        environment = aptxAdaptiveEnv // {
+          ACP_PATHS_DIR = "${acpMixerPaths}";
+        };
       };
 
       # Auto-brightness consumer (hardware.sensor.iio above only wakes the
