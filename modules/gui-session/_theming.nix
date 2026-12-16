@@ -1,6 +1,6 @@
 # Shared wallpaper rotation, derived colours, and the activation scripts that
-# seed the files everything else `source`s (incl. monitors.conf and
-# groupbar-mode.conf for Hyprland).
+# seed the files everything else reads (incl. monitors.lua and
+# groupbar-mode.lua, which hyprland.lua `require`s).
 #
 # The machinery this consumes -- templates, the matugen config, the rotation
 # script, the GTK helpers -- is in _matugen.nix.
@@ -25,11 +25,10 @@ let
     colorScheme
     generated
     groupbarMode
-    hy3
+    groupbarModeLua
     hyprlandEnabled
-    hy3Plugin
     hyprctl
-    monitorsConf
+    monitorsLua
     wallpaperDir
     wallpaperInterval
     ;
@@ -238,9 +237,10 @@ in
     Install.WantedBy = [ "graphical-session.target" ];
   };
 
-  # Hyprland treats a missing `source`d file as a config error.
+  # A missing `require`d file stops Hyprland's config at that line; an empty
+  # one is valid Lua.
   home.activation.hyprlandDisplays = lib.mkIf hyprlandEnabled (lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    f=${lib.escapeShellArg monitorsConf}
+    f=${lib.escapeShellArg monitorsLua}
     if [ -z "''${DRY_RUN:-}" ] && [ ! -e "$f" ]; then
       verboseEcho "Seeding $f for Hyprland"
       ${pkgs.coreutils}/bin/mkdir -p "$(${pkgs.coreutils}/bin/dirname "$f")"
@@ -250,21 +250,21 @@ in
 
   # Seed every generated file, so the very first Hyprland login -- before
   # the timer has ever fired -- finds them present; otherwise Hyprland
-  # errors on the missing `source` and rofi refuses its theme. Only ever
+  # errors on the missing `require` and rofi refuses its theme. Only ever
   # creates what is missing (a real rotation's output must never be
   # clobbered), and uses matugen itself for a genuine scheme, falling back
   # to empty files if no wallpaper is readable yet.
   home.activation.guiColors = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     if [ -z "''${DRY_RUN:-}" ]; then
-      # The groupbar mode file is `source`d too but is user state, not
+      # The groupbar mode file is `require`d too but is user state, not
       # matugen output: seeded once with Hyprland's default (tabbed), then
       # owned by the toggle keybind.
       ${lib.optionalString hyprlandEnabled ''if [ ! -e ${lib.escapeShellArg groupbarMode} ]; then
         verboseEcho "Seeding the Hyprland groupbar mode (tabbed)"
         $DRY_RUN_CMD ${pkgs.coreutils}/bin/mkdir -p \
           "$(${pkgs.coreutils}/bin/dirname ${lib.escapeShellArg groupbarMode})"
-        $DRY_RUN_CMD ${pkgs.coreutils}/bin/printf \
-          'group {\n    groupbar {\n        stacked = 0\n    }\n}\n' \
+        $DRY_RUN_CMD ${pkgs.coreutils}/bin/printf '%s\n' \
+          ${lib.escapeShellArg (groupbarModeLua "false")} \
           > ${lib.escapeShellArg groupbarMode}
       fi''}
 
@@ -314,19 +314,18 @@ in
     fi
   '';
 
-  # Load hy3 into an ALREADY-RUNNING session. `exec-once` covers a fresh
-  # login only -- it does not re-run on `hyprctl reload` -- so rebuilding
-  # while logged in lands a config where `general:layout = hy3` is accepted
-  # (unregistered layout, not an error) but every `hy3:` bind is rejected
-  # with "Invalid dispatcher" and dropped, until the next logout/login.
+  # Reload running sessions after a switch, so a rebuild applies without
+  # waiting for the next wallpaper rotation's reload (up to wallpaperInterval
+  # away). Nothing else does it: Home Manager's own reload is off with
+  # `package = null`, and Hyprland's watcher only sees writes to hyprland.lua
+  # and its old store target, never the symlink swap a switch makes. The
+  # reload also loads hy3 into a session that lacks it, since hl.plugin.load
+  # is part of the config.
   #
-  # Runs after `writeBoundary` (i.e. after HM's own onChange reload has
-  # fired), so the ordering is load-then-reload and the binds land. Both
-  # steps are safe to repeat -- a second load is refused with "Cannot load a
-  # plugin twice!" and exit 0. XDG_RUNTIME_DIR dance and instance loop
-  # lifted from HM's own reloadConfig: an activation has no session
-  # environment to inherit, and there may be more than one compositor running.
-  home.activation.hyprlandHy3Plugin = lib.mkIf (hyprlandEnabled && hy3) (
+  # XDG_RUNTIME_DIR dance and instance loop lifted from HM's own
+  # reloadConfig: an activation has no session environment to inherit, and
+  # there may be more than one compositor running.
+  home.activation.hyprlandReload = lib.mkIf hyprlandEnabled (
     lib.hm.dag.entryAfter [ "writeBoundary" ] ''
       if [ -z "''${DRY_RUN:-}" ]; then
         XDG_RUNTIME_DIR="''${XDG_RUNTIME_DIR:-/run/user/$(${pkgs.coreutils}/bin/id -u)}"
@@ -334,8 +333,7 @@ in
         if [ -d "/tmp/hypr" ] || [ -d "$XDG_RUNTIME_DIR/hypr" ]; then
           for i in $(${hyprctl} instances -j 2>/dev/null \
             | ${pkgs.jq}/bin/jq -r '.[].instance' 2>/dev/null); do
-            verboseEcho "Loading hy3 into Hyprland instance $i"
-            ${hyprctl} -i "$i" plugin load ${hy3Plugin} >/dev/null 2>&1 || true
+            verboseEcho "Reloading Hyprland instance $i"
             ${hyprctl} -i "$i" reload config-only >/dev/null 2>&1 || true
           done
         fi

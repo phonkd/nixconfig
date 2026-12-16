@@ -91,8 +91,15 @@
 
       # Use a background session process rather than the shared user service.
       home-manager.users.phonkd.services.easyeffects.enable = lib.mkForce false;
-      home-manager.users.phonkd.wayland.windowManager.hyprland.settings.exec-once = [
-        "${lib.getExe pkgs.easyeffects} --hide-window --service-mode"
+      home-manager.users.phonkd.wayland.windowManager.hyprland.settings.on = [
+        {
+          _args = [
+            "hyprland.start"
+            (lib.generators.mkLuaInline "function() hl.exec_cmd(${
+              lib.generators.toLua { } "${lib.getExe pkgs.easyeffects} --hide-window --service-mode"
+            }) end")
+          ];
+        }
       ];
 
       # Displays blank at 15 minutes; don't then burn through the battery until

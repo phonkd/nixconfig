@@ -9,7 +9,7 @@
       blurRule = pkgs.writeShellScript "z14-blur-rule" ''
         set -uo pipefail
 
-        # `exec` also starts us on config reload, so a rebuild activates the
+        # Also started on every config reload, so a rebuild activates the
         # rule without logging out. Keep only one listener per session.
         exec 9>"$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/z14-blur-rule.lock"
         ${pkgs.util-linux}/bin/flock -n 9 || exit 0
@@ -31,7 +31,7 @@
               *) return 0 ;;
             esac
           fi
-          ${hyprctl} keyword decoration:blur:enabled "$enabled" >/dev/null
+          ${hyprctl} eval "hl.config({ decoration = { blur = { enabled = $enabled } } })" >/dev/null
         }
 
         ${pkgs.socat}/bin/socat -u \
@@ -53,7 +53,15 @@
     in {
       config = lib.mkIf (osConfig != null && osConfig.noughty.host.name == "z14"
         && config.wayland.windowManager.hyprland.enable) {
-        wayland.windowManager.hyprland.settings.exec = [ "${blurRule}" ];
+        # hyprlang's `exec`: at start, and after every reload. A reload also
+        # fires during startup, before the session is up; flock above keeps
+        # whichever copy gets there first.
+        wayland.windowManager.hyprland.settings.on = map (event: {
+          _args = [
+            event
+            (lib.generators.mkLuaInline "function() hl.exec_cmd(${lib.generators.toLua { } "${blurRule}"}) end")
+          ];
+        }) [ "hyprland.start" "config.reloaded" ];
       };
     };
 }

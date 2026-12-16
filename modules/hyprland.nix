@@ -5,15 +5,16 @@ let
     let
       scope = import ./gui-session/_scope.nix { inherit config lib pkgs self inputs osConfig; };
       monique = inputs.monique.packages.${pkgs.stdenv.hostPlatform.system}.default;
-      inherit (scope) cursorName cursorSize dispatch generated groupbarMode
-        groupBinds hy3 hy3Plugin hyprctl kitty layout layoutSettings mod
-        monitorsConf moveWindowDispatch scale sinkSwitcher workspaceBinds zen;
+      inherit (scope) bind closeDsp cursorName cursorSize dispatch exec execDsp focusDsp
+        generated groupbarMode groupBinds hy3 hy3Dsp hy3Package hyprctl
+        kitty layout layoutSettings lua mod monitorsLua moveWindowDispatch moveWindowDsp
+        scale toLua workspaceBinds zen;
       # Lid close follows Caelestia's "keep awake" toggle. That toggle is only a
       # Wayland idle inhibitor -- hypridle honours it, logind's lid switch does
-      # not -- so Hyprland holds logind's handle-lid-switch lock (exec-once
-      # below) and decides here instead: keep awake on -> only blank the panel,
-      # so music, wifi and downloads carry on; off -> suspend as before. Docked
-      # (an external monitor up) does nothing, like logind's
+      # not -- so Hyprland holds logind's handle-lid-switch lock (started with
+      # the session below) and decides here instead: keep awake on -> only
+      # blank the panel, so music, wifi and downloads carry on; off -> suspend
+      # as before. Docked (an external monitor up) does nothing, like logind's
       # HandleLidSwitchDocked=ignore. A shell that doesn't answer isn't "true",
       # so it falls back to suspend.
       #
@@ -34,7 +35,7 @@ let
         [ "$external" -gt 0 ] && exit 0
         if [ "$(${lib.getExe' config.programs.caelestia.package "caelestia-shell"} ipc call idleInhibitor isEnabled)" = true ]; then
           for m in $(echo "$monitors" | ${jq} -r '.[].name | select(startswith("eDP"))'); do
-            ${hyprctl} dispatch dpms off "$m"
+            ${hyprctl} dispatch "hl.dsp.dpms({ action = 'off', monitor = '$m' })"
           done
         else
           ${pkgs.systemd}/bin/systemctl suspend
@@ -59,115 +60,159 @@ let
       '';
       lidInhibit = "${pkgs.systemd}/bin/systemd-inhibit --what=handle-lid-switch --who=Hyprland"
         + " --why='Lid follows the Caelestia keep-awake toggle' --mode=block ${lidWatch}";
-      # SHORTCUTS: add or change a line in the lists below.
-      # Each line is "MODIFIERS, KEY, ACTION, ARGUMENT". For example:
-      #   "SUPER SHIFT, T, exec, ${kitty}"
-      # SUPER is the Windows key; `mod` is Alt. Use `exec` to launch a program.
-      # A trailing comma means the action takes no argument.
-      # bind = normal key; bindel = repeat while held; bindl = works while locked;
-      # bindm = mouse drag. Group and workspace shortcuts are appended below;
-      # their layout-aware definitions live in gui-session/_scope.nix.
-      keybinds = {
-        bind = [
-          # Focus and move windows with Alt+H/J/K/L (left/down/up/right).
-          "${mod}, H, ${dispatch "movefocus"}, l"
-          "${mod}, J, ${dispatch "movefocus"}, d"
-          "${mod}, K, ${dispatch "movefocus"}, u"
-          "${mod}, L, ${dispatch "movefocus"}, r"
-          "${mod} SHIFT, H, ${moveWindowDispatch}, l"
-          "${mod} SHIFT, J, ${moveWindowDispatch}, d"
-          "${mod} SHIFT, K, ${moveWindowDispatch}, u"
-          "${mod} SHIFT, L, ${moveWindowDispatch}, r"
-        ] ++ lib.optionals hy3 [
-          # A | B | C (C focused) -> A | B/C. Bindings run in order:
-          # split the left neighbor vertically, return, then join its split.
-          "${mod}, minus, hy3:movefocus, l"
-          "${mod}, minus, hy3:makegroup, v"
-          "${mod}, minus, hy3:movefocus, r"
-          "${mod}, minus, hy3:movewindow, l"
-        ] ++ groupBinds ++ [
-          # Window actions and apps.
-          "${mod}, F, fullscreen, 0"
-          "SUPER, Q, ${dispatch "killactive"},"
-          "SUPER, SPACE, togglefloating,"
-          "${mod}, B, exec, ${zen}"
-          "${mod}, V, exec, ${kitty}"
-          "${mod}, Y, exec, ${pkgs.rofi-rbw-wayland}/bin/rofi-rbw"
-          "${mod}, X, exec, ${pkgs.yubioath-flutter}/bin/yubioath-flutter"
-          "SUPER, D, exec, ${pkgs.rofi}/bin/rofi -show combi"
-          "SUPER, E, exec, ${pkgs.nautilus}/bin/nautilus"
-          "SUPER, L, exec, ${pkgs.hyprlock}/bin/hyprlock"
-          "SUPER SHIFT, E, exit,"
 
-          # Screenshots. code:10/11/12 are the physical 1/2/3 keys, so
-          # Alt+Shift still works with the Swiss keyboard layout.
-          "${mod} SHIFT, code:10, exec, grim -g \"$(slurp -o)\" - | satty -f -"
-          "${mod} SHIFT, code:11, exec, grim -g \"$(slurp)\" - | satty -f -"
-          "${mod} SHIFT, code:12, exec, grim -g \"$(slurp)\" - | satty -f -"
-          ", Print, exec, ${pkgs.grimblast}/bin/grimblast --freeze copysave area"
-          "SHIFT, Print, exec, grim -g \"$(slurp)\" - | satty -f -"
+      # `hyprctl dispatch` takes a Lua dispatcher expression on 0.57 (it runs
+      # `hl.dispatch(<argument>)`), not hyprlang's "dpms off" -- here and in
+      # lidCheck above.
+      dpmsAll = action: "${hyprctl} dispatch \"hl.dsp.dpms({ action = '${action}' })\"";
 
-          # Desktop tools.
-          "SUPER, P, exec, ${monique}/bin/monique"
-          "SUPER, C, exec, ${pkgs.hyprpicker}/bin/hyprpicker -a"
-          # Vicinae stores its own history; cliphist stays enabled during the
-          # trial so its history remains intact and rollback is a bind change.
-          "SUPER, V, exec, ${lib.getExe config.programs.vicinae.package} 'vicinae://launch/clipboard/history?toggle=true'"
-          "SUPER, W, exec, ${pkgs.systemd}/bin/systemctl --user start gui-wallpaper.service"
-          "${mod}, code:19, exec, ${lib.getExe config.programs.vicinae.package} cmd launch '@rastsislaux/vicinae-extension-pulseaudio-0:outputDevices'"
-        ] ++ workspaceBinds;
-        bindel = [
-          # Volume and brightness repeat while the keys are held.
-          "SUPER, M, exec, ${pkgs.wireplumber}/bin/wpctl set-volume -l 1.4 @DEFAULT_AUDIO_SINK@ 5%+"
-          "SUPER SHIFT, M, exec, ${pkgs.wireplumber}/bin/wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"
-          ", XF86AudioMute, exec, ${pkgs.wireplumber}/bin/wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
-          ", XF86AudioMicMute, exec, ${pkgs.wireplumber}/bin/wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"
-          "SUPER, I, exec, ${pkgs.brightnessctl}/bin/brightnessctl set 5%+"
-          "SUPER SHIFT, i, exec, ${pkgs.brightnessctl}/bin/brightnessctl set 5%-"
-        ];
-        bindl = [
-          "SUPER, B, exec, ${pkgs.playerctl}/bin/playerctl play-pause"
-          "SUPER, N, exec, ${pkgs.playerctl}/bin/playerctl next"
-          "SUPER SHIFT, N, exec, ${pkgs.playerctl}/bin/playerctl previous"
-          ", switch:on:Lid Switch, exec, ${lidCheck} closed"
-          ", switch:off:Lid Switch, exec, ${hyprctl} dispatch dpms on"
-        ];
-        bindm = [
-          "SUPER, mouse:272, movewindow"
-          "SUPER, mouse:273, resizewindow"
-        ];
-      };
+      # SHORTCUTS: add or change an entry in the lists below.
+      # Each entry is (bind "MODIFIERS + KEY" <Lua dispatcher> "label" { flags }).
+      # For example, to launch a program:
+      #   (exec "SUPER + SHIFT + T" kitty { })
+      # SUPER is the Windows key; `mod` is Alt. `exec` runs a shell command;
+      # other dispatchers are Lua, e.g. "hl.dsp.window.float()" (Hyprland's
+      # share/hypr/stubs/hl.meta.lua lists them). The label is what
+      # hypr-whichkey shows. Flags: `repeatLocked` = repeat while held and work
+      # while locked; `locked` = work while locked; `mouse` = mouse drag.
+      # Group and workspace shortcuts are appended below; their layout-aware
+      # definitions live in gui-session/_scope.nix.
+      repeatLocked = { repeating = true; locked = true; };
+      locked = { locked = true; };
+      mouse = { mouse = true; };
+      keybinds = [
+        # Focus and move windows with Alt+H/J/K/L (left/down/up/right).
+        (bind "${mod} + H" (focusDsp "l") "${dispatch "movefocus"} l" { })
+        (bind "${mod} + J" (focusDsp "d") "${dispatch "movefocus"} d" { })
+        (bind "${mod} + K" (focusDsp "u") "${dispatch "movefocus"} u" { })
+        (bind "${mod} + L" (focusDsp "r") "${dispatch "movefocus"} r" { })
+        (bind "${mod} + SHIFT + H" (moveWindowDsp "l") "${moveWindowDispatch} l" { })
+        (bind "${mod} + SHIFT + J" (moveWindowDsp "d") "${moveWindowDispatch} d" { })
+        (bind "${mod} + SHIFT + K" (moveWindowDsp "u") "${moveWindowDispatch} u" { })
+        (bind "${mod} + SHIFT + L" (moveWindowDsp "r") "${moveWindowDispatch} r" { })
+      ] ++ lib.optionals hy3 [
+        # A | B | C (C focused) -> A | B/C. Binds on one key run in order:
+        # split the left neighbor vertically, return, then join its split.
+        (bind "${mod} + minus" (hy3Dsp "move_focus" [ "l" ]) "hy3:movefocus l" { })
+        (bind "${mod} + minus" (hy3Dsp "make_group" [ "v" ]) "hy3:makegroup v" { })
+        (bind "${mod} + minus" (hy3Dsp "move_focus" [ "r" ]) "hy3:movefocus r" { })
+        (bind "${mod} + minus" (hy3Dsp "move_window" [ "l" ]) "hy3:movewindow l" { })
+      ] ++ groupBinds ++ [
+        # Window actions and apps.
+        (bind "${mod} + F" "hl.dsp.window.fullscreen()" "fullscreen 0" { })
+        (bind "SUPER + Q" closeDsp (dispatch "killactive") { })
+        (bind "SUPER + SPACE" "hl.dsp.window.float()" "togglefloating" { })
+        (exec "${mod} + B" zen { })
+        (exec "${mod} + V" kitty { })
+        (exec "${mod} + Y" "${pkgs.rofi-rbw-wayland}/bin/rofi-rbw" { })
+        (exec "${mod} + X" "${pkgs.yubioath-flutter}/bin/yubioath-flutter" { })
+        (exec "SUPER + D" "${pkgs.rofi}/bin/rofi -show combi" { })
+        (exec "SUPER + E" "${pkgs.nautilus}/bin/nautilus" { })
+        (exec "SUPER + L" "${pkgs.hyprlock}/bin/hyprlock" { })
+        (bind "SUPER + SHIFT + E" "hl.dsp.exit()" "exit" { })
+
+        # Screenshots. code:10/11/12 are the physical 1/2/3 keys, so
+        # Alt+Shift still works with the Swiss keyboard layout.
+        (exec "${mod} + SHIFT + code:10" "grim -g \"$(slurp -o)\" - | satty -f -" { })
+        (exec "${mod} + SHIFT + code:11" "grim -g \"$(slurp)\" - | satty -f -" { })
+        (exec "${mod} + SHIFT + code:12" "grim -g \"$(slurp)\" - | satty -f -" { })
+        (exec "Print" "${pkgs.grimblast}/bin/grimblast --freeze copysave area" { })
+        (exec "SHIFT + Print" "grim -g \"$(slurp)\" - | satty -f -" { })
+
+        # Desktop tools.
+        (exec "SUPER + P" "${monique}/bin/monique" { })
+        (exec "SUPER + C" "${pkgs.hyprpicker}/bin/hyprpicker -a" { })
+        # Vicinae stores its own history; cliphist stays enabled during the
+        # trial so its history remains intact and rollback is a bind change.
+        (exec "SUPER + V" "${lib.getExe config.programs.vicinae.package} 'vicinae://launch/clipboard/history?toggle=true'" { })
+        # Category prefixes keep these where the overlay used to file them
+        # by their arguments, which a Lua bind no longer exposes to it.
+        (bind "SUPER + W" (execDsp "${pkgs.systemd}/bin/systemctl --user start gui-wallpaper.service")
+          "[System] run systemctl" { })
+        (bind "${mod} + code:19" (execDsp "${lib.getExe config.programs.vicinae.package} cmd launch '@rastsislaux/vicinae-extension-pulseaudio-0:outputDevices'")
+          "[Media] run vicinae" { })
+      ] ++ workspaceBinds ++ [
+        # Volume and brightness repeat while the keys are held.
+        (bind "SUPER + M" (execDsp "${pkgs.wireplumber}/bin/wpctl set-volume -l 1.4 @DEFAULT_AUDIO_SINK@ 5%+")
+          "[Media] run wpctl" repeatLocked)
+        (bind "SUPER + SHIFT + M" (execDsp "${pkgs.wireplumber}/bin/wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-")
+          "[Media] run wpctl" repeatLocked)
+        (exec "XF86AudioMute" "${pkgs.wireplumber}/bin/wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle" repeatLocked)
+        (exec "XF86AudioMicMute" "${pkgs.wireplumber}/bin/wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle" repeatLocked)
+        (exec "SUPER + I" "${pkgs.brightnessctl}/bin/brightnessctl set 5%+" repeatLocked)
+        (exec "SUPER + SHIFT + i" "${pkgs.brightnessctl}/bin/brightnessctl set 5%-" repeatLocked)
+
+        (exec "SUPER + B" "${pkgs.playerctl}/bin/playerctl play-pause" locked)
+        (exec "SUPER + N" "${pkgs.playerctl}/bin/playerctl next" locked)
+        (exec "SUPER + SHIFT + N" "${pkgs.playerctl}/bin/playerctl previous" locked)
+        (exec "switch:on:Lid Switch" "${lidCheck} closed" locked)
+        (bind "switch:off:Lid Switch" "hl.dsp.dpms({ action = 'on' })" "dpms on" locked)
+
+        (bind "SUPER + mouse:272" "hl.dsp.window.drag()" "movewindow" mouse)
+        (bind "SUPER + mouse:273" "hl.dsp.window.resize()" "resizewindow" mouse)
+      ];
+
+      # hy3 registers its dispatchers (hl.plugin.hy3.*) and plugin.hy3.*
+      # options only once it has loaded. Hyprland parses the config, loads the
+      # plugins hl.plugin.load named, then parses again -- so the first pass,
+      # and every --verify-config (which never loads plugins), runs without
+      # them. Unguarded, that pass dies at the first hy3 call and skips the
+      # rest of the file; behind `if hl.plugin.hy3`, these binds are simply
+      # absent until hy3 is there, as the hyprlang ones were.
+      usesHy3 = b: lib.hasInfix "hl.plugin.hy3." (lib.elemAt b._args 1).expr;
+      hy3Lua = lib.optionalString hy3 ''
+        if hl.plugin.hy3 then
+          hl.config(${toLua layoutSettings})
+        ${lib.concatMapStrings (b: "  hl.bind(${lib.concatMapStringsSep ", " toLua b._args})\n")
+          (builtins.filter usesHy3 keybinds)}end
+      '';
+
+      startup = cmd: { _args = [ "hyprland.start" (lua "function() hl.exec_cmd(${toLua cmd}) end") ]; };
     in {
       config = lib.mkIf scope.hyprlandEnabled {
         wayland.windowManager.hyprland = {
           enable = true; package = null; portalPackage = null;
-          systemd.enable = true; xwayland.enable = true; configType = "hyprlang";
-          extraConfig = ''
-            source = ${monitorsConf}
-          '';
+          systemd.enable = true; xwayland.enable = true;
+          # Hyprland 0.57 reads only hyprland.lua; a hyprland.conf is ignored.
+          configType = "lua";
+          # Rendered as hl.plugin.load, which Hyprland acts on after every
+          # parse -- so a reload loads hy3 into a running session too.
+          plugins = lib.optional hy3 hy3Package;
           settings = {
-            source = [ generated.hypr ] ++ lib.optional (!hy3) groupbarMode;
-            monitor = ",preferred,auto,${scale}";
-            env = [ "QT_QPA_PLATFORM,wayland;xcb" "MOZ_ENABLE_WAYLAND,1"
-              "XCURSOR_THEME,${cursorName}" "XCURSOR_SIZE,${toString cursorSize}" ];
-            general = { gaps_in = 8; gaps_out = 16; border_size = 3; inherit layout; resize_on_border = true; };
-            decoration = { rounding = 12; blur = { enabled = true; size = 5; passes = 2; new_optimizations = true; }; };
-            animations = { enabled = true; bezier = [ "wind, 0.05, 0.9, 0.1, 1.05" ]; animation = [
-              "windows, 1, 5, wind" "windowsOut, 1, 5, default, popin 80%"
-              "border, 1, 10, default" "fade, 1, 5, default" "workspaces, 1, 5, default" ]; };
-            input = { kb_layout = "ch"; kb_variant = "de_nodeadkeys"; follow_mouse = 1;
-              scroll_factor = 0.25;
-              touchpad = { natural_scroll = false; disable_while_typing = false; clickfinger_behavior = true;
-                scroll_factor = 0.25; }; };
-            misc = { disable_hyprland_logo = true; disable_splash_rendering = true; vrr = 1; force_default_wallpaper = 0; };
-            windowrule = [ "match:class .*, suppress_event maximize"
-              "match:title (Authentication Required), float on"
-              "match:title (Authentication Required), stay_focused on"
-              "match:class ^com\\.gabm\\.satty$, float on" ];
-            layerrule = [ "match:namespace ^caelestia-.*, blur on"
-              "match:namespace ^caelestia-.*, ignore_alpha 0.3" ];
-            exec-once = [ lidInhibit ] ++ lib.optional hy3 "${hyprctl} plugin load ${hy3Plugin} && ${hyprctl} reload config-only";
-          } // keybinds // layoutSettings;
+            monitor = { output = ""; mode = "preferred"; position = "auto"; inherit scale; };
+            env = map (e: { _args = e; }) [
+              [ "QT_QPA_PLATFORM" "wayland;xcb" ] [ "MOZ_ENABLE_WAYLAND" "1" ]
+              [ "XCURSOR_THEME" cursorName ] [ "XCURSOR_SIZE" (toString cursorSize) ] ];
+            config = {
+              general = { gaps_in = 8; gaps_out = 16; border_size = 3; inherit layout; resize_on_border = true; };
+              decoration = { rounding = 12; blur = { enabled = true; size = 5; passes = 2; new_optimizations = true; }; };
+              animations.enabled = true;
+              input = { kb_layout = "ch"; kb_variant = "de_nodeadkeys"; follow_mouse = 1;
+                scroll_factor = 0.25;
+                touchpad = { natural_scroll = false; disable_while_typing = false; clickfinger_behavior = true;
+                  scroll_factor = 0.25; }; };
+              misc = { disable_hyprland_logo = true; disable_splash_rendering = true; vrr = 1; force_default_wallpaper = 0; };
+            } // lib.optionalAttrs (!hy3) layoutSettings;
+            curve = { _args = [ "wind" { type = "bezier"; points = [ [ 0.05 0.9 ] [ 0.1 1.05 ] ]; } ]; };
+            animation = [
+              { leaf = "windows"; enabled = true; speed = 5; bezier = "wind"; }
+              { leaf = "windowsOut"; enabled = true; speed = 5; bezier = "default"; style = "popin 80%"; }
+              { leaf = "border"; enabled = true; speed = 10; bezier = "default"; }
+              { leaf = "fade"; enabled = true; speed = 5; bezier = "default"; }
+              { leaf = "workspaces"; enabled = true; speed = 5; bezier = "default"; } ];
+            window_rule = [ { match.class = ".*"; suppress_event = "maximize"; }
+              { match.title = "(Authentication Required)"; float = true; stay_focused = true; }
+              { match.class = "^com\\.gabm\\.satty$"; float = true; } ];
+            layer_rule = { match.namespace = "^caelestia-.*"; blur = true; ignore_alpha = 0.3; };
+            bind = builtins.filter (b: !usesHy3 b) keybinds;
+            on = [ (startup lidInhibit) ];
+          };
+          # Files written outside the store at runtime: the matugen palette, the
+          # groupbar mode (dwindle only) and Monique's monitor layout. Last, so a
+          # missing one -- it stops the config at that line -- costs nothing
+          # above it; _theming.nix seeds them anyway.
+          extraConfig = hy3Lua + lib.concatMapStrings (f: "require(${toLua f})\n")
+            ([ generated.hypr ] ++ lib.optional (!hy3) groupbarMode ++ [ monitorsLua ]);
         };
         programs.hyprlock = {
           enable = true;
@@ -189,14 +234,13 @@ let
             general = {
               lock_cmd = "${pkgs.procps}/bin/pidof hyprlock || ${pkgs.hyprlock}/bin/hyprlock";
               before_sleep_cmd = "${pkgs.systemd}/bin/loginctl lock-session";
-              after_sleep_cmd = "${pkgs.hyprland}/bin/hyprctl dispatch dpms on";
+              after_sleep_cmd = dpmsAll "on";
             };
             listener = [
               { timeout = 300; on-timeout = "${pkgs.brightnessctl}/bin/brightnessctl -s set 10%";
                 on-resume = "${pkgs.brightnessctl}/bin/brightnessctl -r"; }
               { timeout = 600; on-timeout = "${pkgs.systemd}/bin/loginctl lock-session"; }
-              { timeout = 900; on-timeout = "${pkgs.hyprland}/bin/hyprctl dispatch dpms off";
-                on-resume = "${pkgs.hyprland}/bin/hyprctl dispatch dpms on"; }
+              { timeout = 900; on-timeout = dpmsAll "off"; on-resume = dpmsAll "on"; }
             ];
           };
         };

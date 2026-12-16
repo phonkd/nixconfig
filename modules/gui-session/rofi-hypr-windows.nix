@@ -43,8 +43,9 @@
                 || true
               ;;
             1)
+              # A Lua dispatcher: `hyprctl dispatch` runs hl.dispatch(<arg>).
               if [ -n "''${ROFI_INFO:-}" ]; then
-                "$hyprctl" dispatch focuswindow "address:$ROFI_INFO" >/dev/null
+                "$hyprctl" dispatch "hl.dsp.focus({ window = 'address:$ROFI_INFO' })" >/dev/null
               fi
               ;;
           esac

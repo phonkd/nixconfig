@@ -34,17 +34,38 @@
           ];
         };
 
-        wayland.windowManager.hyprland.settings = {
-          exec-once = [ "${lib.getExe' quickshell "qs"} -p ${overlay} -d" ];
-          bindn = [
-            "SUPER, apostrophe, exec, ${driver} 64"
-            "ALT, apostrophe, exec, ${driver} 8"
-          ];
-          bindrn = [
-            "SUPER, apostrophe, exec, ${driver} 0"
-            "ALT, apostrophe, exec, ${driver} 0"
-          ];
-        };
+        # The shell driver rather than upstream's drivers/whichkey.lua: that
+        # one polls for a held SUPER, while these show the overlay only on
+        # SUPER/ALT + apostrophe, and for Alt binds too. Non-consuming, so
+        # the key still reaches the window.
+        wayland.windowManager.hyprland.settings =
+          let
+            toLua = lib.generators.toLua { };
+            driverBind = mods: mask: opts: {
+              _args = [
+                "${mods} + apostrophe"
+                (lib.generators.mkLuaInline "hl.dsp.exec_cmd(${toLua "${driver} ${mask}"})")
+                # Hidden from the overlay itself by the `hide` regex above.
+                ({ description = "run hypr-whichkey"; non_consuming = true; } // opts)
+              ];
+            };
+          in
+          {
+            on = [
+              {
+                _args = [
+                  "hyprland.start"
+                  (lib.generators.mkLuaInline "function() hl.exec_cmd(${toLua "${lib.getExe' quickshell "qs"} -p ${overlay} -d"}) end")
+                ];
+              }
+            ];
+            bind = [
+              (driverBind "SUPER" "64" { })
+              (driverBind "ALT" "8" { })
+              (driverBind "SUPER" "0" { release = true; })
+              (driverBind "ALT" "0" { release = true; })
+            ];
+          };
       };
     };
 }

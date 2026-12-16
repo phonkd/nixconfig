@@ -98,7 +98,7 @@
 
       # blac is mouse-only: undo the shared 0.25 Hyprland scroll factor (tuned
       # for z14's touchpad) and the kitty multipliers that compensate for it.
-      home-manager.users.phonkd.wayland.windowManager.hyprland.settings.input.scroll_factor =
+      home-manager.users.phonkd.wayland.windowManager.hyprland.settings.config.input.scroll_factor =
         lib.mkForce 1.0;
       home-manager.users.phonkd.programs.kitty.settings = {
         wheel_scroll_multiplier = lib.mkForce 5.0;
@@ -181,7 +181,7 @@
       # XWayland otherwise enlarges its 1x buffer and makes the UI pixelated.
       # Render X11 clients at native pixels and let Resolve scale itself instead.
       # Override the user desktop entry and shell alias so both launch paths match.
-      home-manager.users.phonkd.wayland.windowManager.hyprland.settings.xwayland.force_zero_scaling =
+      home-manager.users.phonkd.wayland.windowManager.hyprland.settings.config.xwayland.force_zero_scaling =
         true;
       home-manager.users.phonkd.xdg.desktopEntries.davinci-resolve-studio = {
         name = "DaVinci Resolve Studio";
