@@ -192,8 +192,15 @@ LAN addresses: 201 → 192.168.3.201, 203 → 192.168.1.203, 205 → 192.168.3.2
       400 under Allowed Hosts — a first deploy that way rolled back cleanly.
       Exposure unchanged: 203's nftables still admits only 192.168.3.201
       (checked from the LAN, the tailnet and 205: dropped). Upstream bug
-      (unfiled): the same curl breaks anyone on nixflix #456's
-      `openFirewall` default.
+      filed with a fix: nixflix#465 (the same curl breaks anyone on #456's
+      `openFirewall` default; its VM test fails on nixflix main, passes with
+      the fix). The env-var bind is marked as a workaround in arr-slime.nix,
+      to drop once #465 is in our lock.
+- [ ] 205 advertises `kvm` and `nixos-test` in its system-features but has no
+      `/dev/kvm` (Proxmox VM without nested virtualisation, no vmx/svm in
+      cpuinfo). NixOS VM tests sent to it run under TCG and time out; they
+      had to run on blac. Fix in Proxmox (CPU type `host` + nested) or drop
+      the two features from 205 and the clients' buildMachines.
 - [x] 205-builder OOM-killed big C++ builds (78 kills, quickshell 0.3.2 alone
       ~14.7 GB in 32 cc1plus with `cores = 0`). Now `cores = 6`,
       `max-jobs = 4`, zram on; clients' `buildMachines` maxJobs 8→4

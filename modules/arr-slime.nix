@@ -328,6 +328,12 @@
               # and the deploy rolls back -- seen live. hostConfig.bindAddress
               # stays 127.0.0.1 for nixflix's own calls; the env var beats the
               # config.xml value it writes.
+              # WORKAROUND, removable once nixflix#465 is merged and flake.lock's
+              # nixflix includes it (https://github.com/kiriwalawren/nixflix/pull/465:
+              # its units call 127.0.0.1 for a 0.0.0.0 bind): replace
+              # `settings.server.bindAddress` here and on sonarr/radarr/lidarr
+              # with `config.hostConfig.bindAddress = "0.0.0.0"`, and trim this
+              # comment. Allowed Hosts stays as is.
               settings.server.bindAddress = "0.0.0.0";
               config = {
                 apiKey._secret = "/run/secrets/prowlarr-api-key";
