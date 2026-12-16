@@ -112,8 +112,8 @@
         config.allowUnfree = true;
       };
 
-      rustyTeamsVersion = "0.9.0";
-      rustyTeamsSha256 = "058732a1fd0fc5b2003e0b2538275ed84e37f3bd50e3c3a419cd76c7606ffa3b";
+      rustyTeamsVersion = "0.10.1";
+      rustyTeamsSha256 = "53edc3d1bda8d70c2fbcecb2927df82ae156f433feba60eaaa463bfcd1b43485";
 
       # Re-pinned to 26.08.0.153, the current *tech preview* build (same GCC 11
       # line the expression is written against). Citrix rotates tech previews
