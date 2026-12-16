@@ -156,6 +156,15 @@
         "iommu=nopt"
       ];
 
+      # E's LE Audio LC3 duplex and aptX Adaptive (modules/bluetooth-audio).
+      # aptX Adaptive needs only classic A2DP. The RTL8922AU (BT 5.3) reports
+      # cis-central/cis-peripheral, but LC3 duplex is untested on it; set
+      # leAudio.enable = false to keep stock BlueZ/PipeWire if it misbehaves.
+      noughty.bluetoothAudio = {
+        leAudio.enable = true;
+        aptxAdaptive.enable = true;
+      };
+
       hardware.nvidia = {
         open = true;
         modesetting.enable = true;

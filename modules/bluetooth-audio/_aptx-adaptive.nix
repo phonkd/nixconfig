@@ -1,6 +1,6 @@
-# aptX Adaptive codec plugin for PipeWire on z14 (theacrat/aptx-linux: a
-# clean-room Rust encoder, MIT). Called from modules/hosts/z14.nix with the
-# patched PipeWire; see plans/z14-aptx-adaptive.md.
+# aptX Adaptive codec plugin for PipeWire (theacrat/aptx-linux: a clean-room
+# Rust encoder, MIT). Called from ./default.nix with the host's PipeWire; see
+# plans/z14-aptx-adaptive.md.
 #
 # The build extracts the codec's numeric tables from Qualcomm's encoder
 # library and refuses it unless every table matches upstream's checksums

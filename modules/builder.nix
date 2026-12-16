@@ -49,6 +49,7 @@ let
     microsoft-edge # Edge + native broker; gated on work-tagged NixOS desktops
     proxy # sing-box system proxy; gated on noughty.proxy.enable (set by `work`)
     containers # rootless podman for distrobox; gated on host.is.nixosDesktop
+    bluetooth-audio # E's LC3 duplex + aptX Adaptive; options only, hosts opt in
 
     # Server baseline (gated on host.is.server).
     server-globalconfig
