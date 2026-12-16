@@ -442,7 +442,8 @@
               };
               rooms = [ ];
               soulseek.description = "slskd";
-              global = {
+              # `global` before slskd 0.25 (nixos-26.11).
+              transfers = {
                 upload = {
                   slots = 10;
                   speed_limit = 2147483647;

@@ -14,12 +14,15 @@
       services.crowdsec = {
         enable = true;
         autoUpdateService = true;
+        # No default since the nixos-26.11 rewrite; systemd-journal is always
+        # added by the module itself.
+        extraGroups = [ ];
         hub.collections = [
           "crowdsecurity/linux"
           "crowdsecurity/sshd"
           "crowdsecurity/traefik"
         ];
-        localConfig.acquisitions = [
+        settings.acquisitions = [
           {
             source = "journalctl";
             journalctl_filter = [ "_SYSTEMD_UNIT=sshd.service" ];
@@ -50,34 +53,40 @@
             max_failure_duration = "10m";
           }
         ];
-        # LAPI on 127.0.0.1:8081 (not 8080 - that's traefik's own api entrypoint
-        # on this host, see phonkds-skill port allocation notes).
-        settings.general.api.server = {
-          enable = true;
-          listen_uri = "127.0.0.1:8081";
+        settings.config = {
+          # Keep the pre-26.11 state layout. The rewritten module defaults
+          # data_dir to /var/lib/crowdsec/data; this host's DB (machine and
+          # firewall-bouncer registrations, decisions), hub and data files all
+          # live in /var/lib/crowdsec/state, the old module's stateDir. db_path,
+          # hub_dir, index_path and console_path all derive from data_dir.
+          config_paths.data_dir = "/var/lib/crowdsec/state";
+          # LAPI on 127.0.0.1:8081 (not 8080 - that's traefik's own api
+          # entrypoint on this host, see phonkds-skill port allocation notes).
+          api.server = {
+            enable = true;
+            listen_uri = "127.0.0.1:8081";
+            # Existing CAPI credentials (`cscli capi register` signed 201 up
+            # for the community blocklists); kept at their pre-26.11 name.
+            online_client.credentials_path = "/var/lib/crowdsec/state/capi-credentials.yaml";
+          };
+          # The local agent's own LAPI login (`cscli machines add --auto`),
+          # kept at its pre-26.11 name.
+          api.client.credentials_path = "/var/lib/crowdsec/state/lapi-credentials.yaml";
         };
-        # Runtime-generated credentials, written by the module's setup script
-        # into crowdsec's own state dir (not sops - they don't exist until
-        # first start). lapi: `cscli machine add --auto` for the local agent;
-        # eval FAILS with a null-coerce error if unset while api.server is
-        # enabled. capi: triggers `cscli capi register`, signing 201 up for
-        # the community blocklists.
-        settings.lapi.credentialsFile = "/var/lib/crowdsec/state/lapi-credentials.yaml";
-        settings.capi.credentialsFile = "/var/lib/crowdsec/state/capi-credentials.yaml";
-        # The module defaults console_path to a generated file in the nix
-        # store, so `cscli console enroll` dies rewriting it ("read-only file
-        # system"). Point it at the state dir instead (tmpfiles rule below
-        # seeds it once); enroll manually after rebuild:
-        #   sudo cscli console enroll <key from app.crowdsec.net>
-        # (settings.console.tokenFile would automate this, but its setup
-        # script is also broken: an inverted existence check still hits the
-        # store path.)
-        settings.general.api.server.console_path = "/var/lib/crowdsec/state/console.yaml";
-        # The module ships NO profiles (upstream warns about this at eval),
-        # so alerts never become ban decisions without one. This is
-        # upstream's stock default_ip_remediation; bans are watched in
-        # Grafana instead of via notifications.
-        localConfig.profiles = [
+        # The module rewrites console.yaml from this on every activation, so
+        # these mirror what `cscli console enroll` left there (checked on 201,
+        # 2026-12-16). Enrolment itself lives in CAPI, not in this file.
+        settings.console.configuration = {
+          share_manual_decisions = true;
+          share_tainted = true;
+          share_custom = false;
+          share_context = true;
+          console_management = false;
+        };
+        # Upstream's stock default_ip_remediation, as before 26.11. The
+        # rewritten module's default also adds a range-ban profile; not taken
+        # here. Bans are watched in Grafana instead of via notifications.
+        settings.profiles = [
           {
             name = "default_ip_remediation";
             filters = [ ''Alert.Remediation == true && Alert.GetScope() == "Ip"'' ];
@@ -108,7 +117,7 @@
         # traefik's `ip-filter` allow-list and authelia's `internal` network
         # (traefik.nix, authelia/authelia.nix — both note keeping the three in
         # step). Change all three or none.
-        localConfig.parsers.s02Enrich = [
+        settings.parsers.s02Enrich = [
           {
             name = "homelab/trusted-networks";
             description = "Whitelist the tailnet and the home/homelab LANs";
@@ -131,13 +140,18 @@
         ];
       };
 
-      # Both shell out to `cscli hub update`, which needs DNS -- see
+      # All three shell out to `cscli hub update`, which needs DNS -- see
       # modules/dns.nix's dns-online.service for the full race explanation.
       # crowdsec-setup ran ~100ms before dnsmasq finished starting on
       # 2026-08-14 19:04:29 and died ("Temporary failure in name resolution"),
-      # failing its ExecStartPre and rolling back an otherwise fine deploy.
-      # `Restart=` doesn't help: switch-to-configuration-ng exits 4 the
-      # instant a start job fails, before any restart timer runs.
+      # rolling back an otherwise fine deploy. `Restart=` doesn't help:
+      # switch-to-configuration-ng exits 4 the instant a start job fails,
+      # before any restart timer runs. Since nixos-26.11 the setup is its own
+      # crowdsec-setup.service rather than crowdsec's ExecStartPre.
+      systemd.services.crowdsec-setup = {
+        after = [ "dns-online.service" ];
+        wants = [ "dns-online.service" ];
+      };
       systemd.services.crowdsec = {
         after = [ "dns-online.service" ];
         wants = [ "dns-online.service" ];
@@ -147,36 +161,12 @@
         wants = [ "dns-online.service" ];
       };
 
-      # autoUpdateService's crowdsec-update-hub oneshot runs as the
-      # unprivileged crowdsec DynamicUser, but upstream tacks on
-      # `ExecStartPost = systemctl reload crowdsec.service` — needs
-      # root/polkit and dies "Access denied", failing the unit even though
-      # `hub update` already succeeded. Also pointless: `hub update` only
-      # refreshes local metadata, never upgrades an installed collection.
-      # Drop the broken post-hook.
-      systemd.services.crowdsec-update-hub.serviceConfig.ExecStartPost = lib.mkForce [ ];
-
       # cscli loads the whole config on EVERY invocation and hard-fails if
-      # the CAPI credentials file above doesn't exist yet - which deadlocks
-      # the setup script's own `machine add` step, since `capi register`
-      # (the thing that writes the file) only runs after it. Upstream debs
-      # ship this file empty for exactly this reason.
+      # the CAPI credentials file above doesn't exist yet, and the setup
+      # script's first step is `cscli hub update`. Upstream debs ship this
+      # file empty for exactly this reason. No-op once the file exists.
       systemd.tmpfiles.settings."11-crowdsec-homelab" = {
         "/var/lib/crowdsec/state/capi-credentials.yaml".f = {
-          user = config.services.crowdsec.user;
-          group = config.services.crowdsec.group;
-          mode = "0600";
-        };
-        # Seed a writable console.yaml (see console_path above). "C" only
-        # copies when the target doesn't exist, so an enrolled config is
-        # never clobbered. Content mirrors the module's defaults.
-        "/var/lib/crowdsec/state/console.yaml".C = {
-          argument = toString (pkgs.writeText "console-defaults.yaml" ''
-            share_manual_decisions: false
-            share_custom: false
-            share_tainted: false
-            share_context: false
-          '');
           user = config.services.crowdsec.user;
           group = config.services.crowdsec.group;
           mode = "0600";

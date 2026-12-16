@@ -40,7 +40,7 @@ in
       (section ./_shell.nix)
       (import ./_session.nix {
         inherit config lib pkgs scope inputs;
-        monique = inputs.monique.packages.${pkgs.system}.default;
+        monique = inputs.monique.packages.${pkgs.stdenv.hostPlatform.system}.default;
       })
       (import ./_theming.nix {
         inherit

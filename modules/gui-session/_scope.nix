@@ -208,14 +208,14 @@ rec {
     ]) workspaceKeys
   );
 
-  zen = "${inputs.zen-browser.packages.${pkgs.system}.default}/bin/zen";
+  zen = "${inputs.zen-browser.packages.${pkgs.stdenv.hostPlatform.system}.default}/bin/zen";
   kitty = "${config.programs.kitty.package}/bin/kitty";
 
   # perSystem packages rather than inlined `writeShellScript`s, so both are
   # runnable by hand (`nix run .#hypr-sink-switcher`) without a session.
-  sinkSwitcher = "${self.packages.${pkgs.system}.hypr-sink-switcher}/bin/hypr-sink-switcher";
-  rbwMode = "${self.packages.${pkgs.system}.rofi-rbw-mode}/bin/rofi-rbw-mode";
-  hyprWindows = "${self.packages.${pkgs.system}.rofi-hypr-windows}/bin/rofi-hypr-windows";
+  sinkSwitcher = "${self.packages.${pkgs.stdenv.hostPlatform.system}.hypr-sink-switcher}/bin/hypr-sink-switcher";
+  rbwMode = "${self.packages.${pkgs.stdenv.hostPlatform.system}.rofi-rbw-mode}/bin/rofi-rbw-mode";
+  hyprWindows = "${self.packages.${pkgs.stdenv.hostPlatform.system}.rofi-hypr-windows}/bin/rofi-hypr-windows";
 
   # Written by Monique (monitor layout + workspace assignments).
   monitorsConf = "${cfgHome}/hypr/monitors.conf";

@@ -1,11 +1,8 @@
 {
   inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.05";
-    # Sole consumer: modules/secretspec.nix, which needs secretspec >= 0.18 for
-    # the `bw://` (Bitwarden) provider -- nixos-26.05 ships 0.10.1. The locked
-    # *rev* is what matters, not the branch name: this input once sat on a
-    # 2026-08-01 rev carrying 0.17.0, which fails at runtime with "Provider
-    # backend 'bw' not found". Re-check `secretspec --version` if you re-pin.
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
+    # Newer-than-stable packages, picked per use (tailscale, traefik, jellyfin,
+    # immich, ...). Not moved by the stable channel bump.
     nixpkgs-unstable.url = "github:nixos/nixpkgs/nixos-unstable";
     # REA (Reverse Engineer Anything) as a pinned Nix package, wrapped with
     # Ghidra/JDK from its own nixpkgs. Deliberately NOT following our nixpkgs:
@@ -36,11 +33,13 @@
     wrapper-modules.url = "github:BirdeeHub/nix-wrapper-modules";
     wrapper-modules.inputs.nixpkgs.follows = "nixpkgs";
     nix-darwin = {
-      url = "github:nix-darwin/nix-darwin/nix-darwin-26.05";
+      url = "github:nix-darwin/nix-darwin/nix-darwin-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Release branch matching nixpkgs: master tracks unstable and asserts
+    # package versions stable doesn't have yet.
     home-manager = {
-      url = "github:nix-community/home-manager";
+      url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     hyprland.url = "git+https://github.com/hyprwm/Hyprland?submodules=1";
@@ -62,31 +61,30 @@
     # that launches the store one) is upstream's only working fix; copying,
     # symlinking and macOS aliases all fail.
     #
-    # Pointed at nixpkgs-unstable, NOT nixos-26.05 or its own pin: both give
-    # sbcl 2.6.4, and sbcl < 2.6.6 can't start under macOS 27 -- its ~52 GB
-    # "GPU Carveout" region (past the dyld shared cache, up to 0xfc0000000)
-    # overlaps sbcl's fixed low spaces, so its first MAP_FIXED hits EACCES
-    # ("failed to allocate 1048576 bytes at 0x300100000"). That aborts
-    # `mac-app-util sync-trampolines` and the whole home-manager activation.
-    # sbcl 2.6.6 moved the addresses; 2.6.7 (unstable) works. Revert to plain
-    # `.url` once nixos-26.xx ships sbcl >= 2.6.6.
+    # Follows our nixpkgs, NOT its own pin: that gives sbcl 2.6.4, and
+    # sbcl < 2.6.6 can't start under macOS 27 -- its ~52 GB "GPU Carveout"
+    # region (past the dyld shared cache, up to 0xfc0000000) overlaps sbcl's
+    # fixed low spaces, so its first MAP_FIXED hits EACCES ("failed to
+    # allocate 1048576 bytes at 0x300100000"). That aborts `mac-app-util
+    # sync-trampolines` and the whole home-manager activation. nixos-26.11
+    # ships sbcl 2.6.9 (2.6.6 moved the addresses).
     mac-app-util = {
       url = "github:hraban/mac-app-util";
-      inputs.nixpkgs.follows = "nixpkgs-unstable";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
     # Caelestia -- the Quickshell desktop shell for the Hyprland session
     # (modules/hyprland.nix), sole consumer. Deliberately NOT following our
-    # nixpkgs (same reasoning as mac-app-util, bigger numbers): needs
-    # quickshell from git, not the 0.3.0 in nixos-26.05, costing 7
-    # derivations against its own pin (quickshell 0.3.1 tagged release,
-    # cpptrace, m3shapes, three caelestia C++ bits) with the other 654 paths,
-    # Qt6 included, substituting from cache.nixos.org. Following nixos-26.05
-    # would rebuild all of that against an untested Qt6 -- a second nixpkgs
-    # and Qt6 in the closure is the honest cost of borrowing someone else's
-    # shell. Build offloads to 205-builder like everything else.
+    # nixpkgs: it builds quickshell from its own pin, costing a handful of
+    # derivations (quickshell, cpptrace, m3shapes, three caelestia C++ bits)
+    # with the other ~650 paths, Qt6 included, substituting from
+    # cache.nixos.org. Following our nixpkgs would rebuild all of that
+    # against an untested Qt6 -- a second nixpkgs and Qt6 in the closure is
+    # the honest cost of borrowing someone else's shell. Build offloads to
+    # 205-builder like everything else.
     # Track the latest tested upstream release; the package's own Nix version
-    # remains hardcoded to 1.0.0 even for the 2.x releases.
-    caelestia.url = "github:caelestia-dots/shell/v2.5.0";
+    # remains hardcoded to 1.0.0 even for the 2.x releases. 2.6.0 needs
+    # Hyprland >= 0.57 (upstream #2260), which nixos-26.11 ships.
+    caelestia.url = "github:caelestia-dots/shell/v2.6.0";
     # Prebuilt Vicinae extension packages; the application itself comes from
     # nixpkgs and uses Home Manager's native programs.vicinae module.
     vicinae-extensions = {
@@ -95,8 +93,11 @@
     };
     sops-nix.url = "github:Mic92/sops-nix";
     # clan-core builds the hosts listed in modules/builder.nix's `clanHosts`
-    # (plans/clan-lol-migration.md). The 26.05 branch pins nixos-26.05, same as
-    # ours; it lives on git.clan.lol only -- the GitHub mirror has no 26.05.
+    # (plans/clan-lol-migration.md). Still on clan's 26.05 branch on purpose:
+    # clan has no 26.11 branch yet and `main` tracks unstable, so this runs
+    # the 26.05 clan code on our 26.11 nixpkgs via the follows below
+    # (plans/nixos-26.11.md). Move the URL to 26.11 once it exists. Release
+    # branches live on git.clan.lol only -- the GitHub mirror has none.
     # sops-nix.follows is mandatory: clanCore imports sops-nix itself, and two
     # sops-nix store paths abort eval with "option sops.* already declared".
     clan-core = {
@@ -166,12 +167,12 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     simple-nixos-mailserver = {
-      url = "gitlab:simple-nixos-mailserver/nixos-mailserver/nixos-26.05";
+      url = "gitlab:simple-nixos-mailserver/nixos-mailserver/nixos-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     # Hermes Agent (Nous Research). Intentionally NOT following our nixpkgs:
     # the package is built with uv2nix against the upstream-pinned
-    # nixos-unstable, and forcing it onto nixos-26.05 can break the venv.
+    # nixos-unstable, and forcing it onto our stable nixpkgs can break the venv.
     hermes-agent.url = "github:NousResearch/hermes-agent";
     # slop-trove: personal-data embedding/search platform (own repo, "the thing").
     # TEMPORARILY on discord-dce-ingest for the DiscordChatExporter ingester

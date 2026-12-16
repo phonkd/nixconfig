@@ -84,8 +84,8 @@
       # Shared desktop baseline lives in modules/desktop.nix, gated on
       # noughty.host.is.nixosDesktop.
       home-manager.users.phonkd.home.packages = [
-        inputs.llm-agents.packages.${pkgs.system}.codex
-        inputs.llm-agents.packages.${pkgs.system}.kimi-code
+        inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.codex
+        inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.kimi-code
       ];
 
       # Kimi accepts managed rules only as real root-owned files, not the

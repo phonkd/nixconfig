@@ -4,7 +4,7 @@ let
   homeModule = { config, lib, pkgs, osConfig ? null, ... }:
     let
       scope = import ./gui-session/_scope.nix { inherit config lib pkgs self inputs osConfig; };
-      monique = inputs.monique.packages.${pkgs.system}.default;
+      monique = inputs.monique.packages.${pkgs.stdenv.hostPlatform.system}.default;
       inherit (scope) cursorName cursorSize dispatch generated groupbarMode
         groupBinds hy3 hy3Plugin hyprctl kitty layout layoutSettings mod
         monitorsConf moveWindowDispatch scale sinkSwitcher workspaceBinds zen;
@@ -209,7 +209,7 @@ in {
       config = lib.mkIf (enabled && config.noughty.host.is.nixosDesktop) {
         programs.hyprland = { enable = true; withUWSM = false; xwayland.enable = true; };
         environment.systemPackages = [
-          inputs.screenening.packages.${pkgs.system}.default
+          inputs.screenening.packages.${pkgs.stdenv.hostPlatform.system}.default
         ];
         programs.hyprlock.enable = true;
         security.pam.services.hyprlock = { }; security.polkit.enable = true;

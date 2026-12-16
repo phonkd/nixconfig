@@ -15,10 +15,9 @@
         localsend
         (discord.override {
           #withOpenASAR = true;
-          # Off until nixos-26.05 ships vencord >= 1.15.16: 1.15.13 crashes on
-          # Discord's Nov 2026 web build ("i.A is not a constructor") and the
-          # client loops at startup. Re-enable after a flake update picks it up.
-          withVencord = false;
+          # Needs vencord >= 1.15.16: 1.15.13 crashed on Discord's Nov 2026 web
+          # build ("i.A is not a constructor") and looped the client at startup.
+          withVencord = true;
         })
         scrcpy
         nvtopPackages.full
@@ -82,9 +81,9 @@
       ...
     }:
     let
-      unstable = inputs.nixpkgs-unstable.legacyPackages.${pkgs.system};
+      unstable = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system};
       # GUI Ghidra from rea-flake's nixpkgs, so it matches the 12.1.x that REA uses.
-      ghidra = inputs.rea-flake.inputs.nixpkgs.legacyPackages.${pkgs.system}.ghidra;
+      ghidra = inputs.rea-flake.inputs.nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system}.ghidra;
       # Android/APK decompilation bridge for REA; the exact release REA audits.
       jadxMcpJar = pkgs.fetchurl {
         url = "https://github.com/1013503897/jadx-headless-mcp/releases/download/v0.7.1/jadx-headless-mcp-0.7.1-all.jar";
@@ -118,7 +117,7 @@
         # (unfree, marked broken, dropped from unstable); maintained stand-in.
         qdirstat
         # Daily-updated agent apps from llm-agents.nix (see flake.nix).
-        inputs.llm-agents.packages.${pkgs.system}.claude-code
+        inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.claude-code
         ghidra
         unstable.jdk21
       ];
@@ -270,7 +269,7 @@
         # scribbling over tuigreet's direct VT draw.
         useTextGreeter = true;
         settings.default_session.command = lib.concatStringsSep " " [
-          (lib.getExe pkgs.greetd.tuigreet)
+          (lib.getExe pkgs.tuigreet)
           "--time"
           # Prefill the last user *and* reselect the session they last picked,
           # so the everyday case is: type password, Enter.
@@ -297,7 +296,6 @@
       # 3 = KERN_ERR, not upstream's 0: silences boot narration but still lets a
       # real error reach the console; also becomes the runtime dmesg sysctl.
       boot.consoleLogLevel = 3;
-      boot.initrd.verbose = false;
 
       # --- Shared Linux-desktop baseline (was duplicated per host) ------
       networking.networkmanager.enable = true;
@@ -330,7 +328,7 @@
       # at greetd, rather than prompting a second time.
       services.gnome.gnome-keyring.enable = true;
       # pinentry-gnome3 uses GCR's Secret Exchange dialog for rbw unlocks.
-      services.dbus.packages = [ pkgs.gcr ];
+      services.dbus.packages = [ pkgs.gcr_3 ];
       security.pam.services.greetd.enableGnomeKeyring = true;
       users.users.phonkd.extraGroups = [
         "dialout"
@@ -351,7 +349,7 @@
 
       programs.dconf.enable = true;
       users.users.phonkd.packages = with pkgs; [
-        inputs.zen-browser.packages.${pkgs.system}.default
+        inputs.zen-browser.packages.${pkgs.stdenv.hostPlatform.system}.default
         gst_all_1.gstreamer
         gst_all_1.gst-plugins-base
         gst_all_1.gst-plugins-good
@@ -483,7 +481,7 @@
         # deployABLE is `deploy.hostname` in the registry, which no desktop sets.
         # Offload is separate: see `builder-client` next to each desktop in
         # lib/registry.nix.
-        self.packages.${pkgs.system}.deploy-cli
+        self.packages.${pkgs.stdenv.hostPlatform.system}.deploy-cli
       ]
       ++ (with pkgs; [
         sbctl

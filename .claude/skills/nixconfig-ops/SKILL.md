@@ -117,10 +117,10 @@ deploy --list         # show deployable hosts
 **The Mac itself is not a deploy-rs node** (it's darwin). Rebuild it with:
 
 ```
-sudo nix run nix-darwin/nix-darwin-26.05#darwin-rebuild -- switch --flake ~/git/nixconfig --impure
+sudo nix run nix-darwin/nix-darwin-26.11#darwin-rebuild -- switch --flake ~/git/nixconfig --impure
 ```
 
-(`--impure` is load-bearing; keep the `nix-darwin-26.05` ref in step with the
+(`--impure` is load-bearing; keep the `nix-darwin-26.11` ref in step with the
 flake's nixpkgs branch on upgrades.)
 
 **Who runs it:** the agent runs `deploy <host>` itself — including

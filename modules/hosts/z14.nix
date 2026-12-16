@@ -128,7 +128,7 @@
       # smoke tests, disabled self-updates and the existing Numtide binary cache.
       home-manager.users.phonkd.home.packages = [
         pkgs.easyeffects
-        inputs.llm-agents.packages.${pkgs.system}.kimi-code
+        inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.kimi-code
       ];
 
       # Desktop self-updates, so keep its official AppImage outside the Nix store.

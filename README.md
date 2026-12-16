@@ -91,8 +91,8 @@ bw config server https://vw.w.phonkd.net
 bw login
 ```
 
-S3 clients are deliberately left alone. `mc` and `aws` keep their own config
-(`mc alias set …`, `aws configure`), set up by hand once per machine; feeding
+S3 clients are deliberately left alone. `rclone` and `aws` keep their own config
+(`rclone config`, `aws configure`), set up by hand once per machine; feeding
 them from secretspec was tried and reverted as more machinery than it was
 worth. Pull the values with `secretspec get` when you need them.
 

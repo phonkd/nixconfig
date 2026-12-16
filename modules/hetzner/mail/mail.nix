@@ -10,7 +10,7 @@
     }:
     {
       imports = [
-        inputs.simple-nixos-mailserver.nixosModule
+        inputs.simple-nixos-mailserver.nixosModules.default
       ];
       config = lib.mkIf (noughtyLib.hostHasTag "mailserver") {
         sops.secrets."mail-secret" = {
@@ -46,6 +46,11 @@
 
         security.acme.acceptTerms = true;
         security.acme.defaults.email = "bhonk123@gmail.com";
+
+        # The mailserver needs a local caching, DNSSEC-validating resolver.
+        # Until nixos-mailserver 26.11 its `localDnsResolver` (default on)
+        # enabled kresd; that option is gone, so enable the same one here.
+        services.kresd.enable = true;
 
         services.radicale = {
           enable = true;

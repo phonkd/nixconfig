@@ -1,4 +1,4 @@
-{ inputs, ... }:
+{ ... }:
 let
   # The homelab Vaultwarden (modules/homelab/apps/vaultwarden.nix, on 201).
   bwServer = "https://vw.w.phonkd.net";
@@ -16,16 +16,15 @@ in
     { pkgs, ... }:
     {
       home.packages = [
-        # nixpkgs-26.05 pins secretspec 0.10.1, predating `bw://` (added in
-        # 0.18) -- same newer-pin trick as Immich in homelab/apps/immich.nix.
-        # Needs >= 0.18: 0.17 has no `bw` backend, failing at *use* time with
-        # "Provider backend 'bw' not found" (see flake.nix's input comment).
-        inputs.nixpkgs-unstable.legacyPackages.${pkgs.system}.secretspec
+        # Needs >= 0.18 for `bw://`: 0.17 has no `bw` backend and fails at
+        # *use* time with "Provider backend 'bw' not found". nixos-26.11
+        # ships 0.21.1.
+        pkgs.secretspec
         pkgs.bitwarden-cli
       ];
 
-      # No S3 client here on purpose -- `mc`/`aws` keep their own state
-      # (`mc alias set`, `aws configure`); see the README.
+      # No S3 client here on purpose -- `rclone`/`aws` keep their own state
+      # (`rclone config`, `aws configure`); see the README.
 
       # secretspec's XDG config path (~/.config/secretspec) is the same on
       # macOS and Linux. `?server=` does NOT configure the bw CLI -- it reads

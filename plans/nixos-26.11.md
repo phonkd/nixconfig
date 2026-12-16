@@ -1,0 +1,141 @@
+# nixos-26.11
+
+**Repo(s):** nixconfig   **Status:** in-progress
+
+## Goal
+
+Move every host off `nixos-26.05` (end of support 2026-12-31) onto `nixos-26.11`.
+Hyprland 0.57 and Caelestia 2.6.0 ride along: 26.11 ships Hyprland 0.57.2 with
+hy3 0.57.0 built against it, and mesa/portal from the same set, so the desktop
+upgrade needs no unstable mixing. Caelestia 2.6.0 requires Hyprland 0.57
+(upstream #2260), which is why it waited for this.
+
+## Approach
+
+One release-line change, landed as one commit on `main`, rolled out host by host.
+
+- **Inputs tied to the release** move together: `nixpkgs` → `nixos-26.11`,
+  `nix-darwin` → `nix-darwin-26.11`, `simple-nixos-mailserver` → `nixos-26.11`,
+  `home-manager` → `release-26.11` (was master, i.e. 27.05 against our stable --
+  master asserting unstable package versions is what produced the fzf
+  workaround in `shell.nix`).
+- **clan-core stays on its 26.05 branch** (no 26.11 branch or tarball exists
+  yet; `main` tracks unstable). It already `follows` our nixpkgs, so it runs on
+  26.11 by construction. Untested upstream combination; eval of each host is
+  the check. Switch the URL to `26.11` once clan publishes it.
+- **Caelestia** → `v2.6.0` (cli 1.1.4 comes in through its lock). Still not
+  following our nixpkgs: its own lock keeps its Qt6/quickshell cached.
+- **`nixpkgs-unstable` is NOT moved.** Tailscale, traefik, jellyfin, immich and
+  friends deliberately track it; bumping it would widen the blast radius
+  (and bump tailscale) for no gain to this goal.
+- **`system.stateVersion` stays `26.05`** everywhere. It is not a channel knob.
+- **Workarounds that exist only because 26.05 lacked something** are dropped
+  in the same change; ones that merely prefer unstable stay.
+
+## Steps
+
+- [x] Commit the pending slop-update pins and partial lock refresh separately
+      (`61fe409`, `abbc614`).
+- [ ] `flake.nix`: the four release-line inputs above, Caelestia `v2.6.0`,
+      and fix comments that name 26.05 as a current fact.
+- [ ] Re-lock only those inputs:
+      `nix flake update nixpkgs nix-darwin home-manager simple-nixos-mailserver caelestia`.
+- [ ] Drop 26.05-only workarounds:
+  - [ ] `desktop.nix`: Vencord back on (26.11 ships 1.15.20; the crash was fixed in 1.15.16).
+  - [ ] `secretspec.nix`: `pkgs.secretspec` (26.11 ships 0.21.1, `bw://` since 0.18).
+  - [ ] `microsoft-edge.nix`: broker from `pkgs` (26.11 ships 3.0.2).
+  - [ ] `shell.nix`: drop the fzf nushell guard (26.11 ships fzf 0.75 ≥ 0.73).
+  - [ ] `mac-app-util`: follow `nixpkgs` (26.11 ships sbcl 2.6.9 ≥ 2.6.6).
+- [ ] Fix whatever 26.11 / HM 26.11 / Hyprland 0.57 breaks, found by building z14:
+  - [x] nixos-mailserver dropped the `nixosModule` alias → `nixosModules.default`.
+  - [x] Scripted stage 1 removed: `boot.initrd.verbose` gone. **Every host now
+        boots a systemd initrd** (z14: LUKS root). First reboot is the real test.
+  - [x] `greetd.tuigreet` → top-level `tuigreet`.
+  - [x] `minio-client` marked insecure (abandoned) → rclone (user's pick); also
+        dropped from `~/git/bedag-setup/home-manager/tools.nix` (local commit
+        `5c92b4d` there, not pushed).
+  - [x] zulu8 links gtk2 (broken) → `zulu8.override { gtkSupport = false; }`
+        for Prism (user's pick).
+  - [x] slskd `settings.global` → `transfers` (module renames it, warning).
+  - [x] Deprecation warnings: `pkgs.system`, `stdenv.isLinux`.
+  - [x] `apkmirror` path input re-locked (lock hash no longer matched the
+        local dir; only `PLAN.md` changed). 206-dev couldn't deploy without it.
+  - [x] `gcr` alias removed → `gcr_3` (same 3.41.2); HM rofi `font`/`extraConfig`
+        → `settings`.
+  - [x] 201: 26.11 ships the `cliproxyapi` module (identical to unstable's) →
+        drop the unstable import + docs workaround; package from stable (8.1.23,
+        newer than the unstable pin's 8.1.12).
+  - [x] 201: **crowdsec module rewritten.** `localConfig.*` → `settings.*`,
+        `settings.general` → `settings.config`, credentials under
+        `settings.config.api.*`. `data_dir` pinned to the old
+        `/var/lib/crowdsec/state` (new default `/var/lib/crowdsec/data` would
+        start an empty DB, losing the firewall-bouncer and machine
+        registrations). `console.yaml` is now rewritten from
+        `settings.console.configuration` on activation → set to 201's enrolled
+        values. Dropped: console.yaml seed and the update-hub `ExecStartPost`
+        override (upstream now runs it privileged). dns-online ordering added to
+        the new `crowdsec-setup.service`.
+  - [x] ext-mail: mailserver dropped `localDnsResolver` (was kresd) and now
+        asserts a resolver → `services.kresd.enable = true` (identical).
+  - [x] 203: avahi `publish.*` and samba `securityType` renames (drv unchanged).
+- [ ] Follow-up, not blocking: HM 26.11 deprecates `programs.ssh.matchBlocks`
+      in favour of `programs.ssh.settings` (warnings only). Touches every ssh
+      path incl. the work proxy blocks, so it gets its own change.
+- [ ] Follow-up, user's call: **205-builder OOMs on big C++ builds.** 30 cores,
+      15 GB RAM, `cores = 0` → one job runs 30 `cc1plus` at once; quickshell
+      0.3.2's Qt PCH compile was OOM-killed (234 kernel OOM kills in 2 h on
+      2026-12-16). Unblocked by a one-off `nix build --cores 8` on 205. Durable
+      fix: cap `nix.settings.cores` on 205 (≈8).
+- [ ] Watch after deploy: paperless-ngx 3.0 on 201 (major; module migrates and
+      generates the secret key, sqlite so no DBENGINE change), slskd 0.25 on 203,
+      ACME certs reissued as ec384 (new default; no TLSA records pin them).
+- [ ] Check Caelestia 2.6.0 still knows every `programs.caelestia.settings`
+      key we set (`_shell.nix`), and `Hyprland --verify-config` on the
+      generated config with 0.57.2.
+- [ ] Commit to `main`.
+- [ ] Roll out (see below), ticking each host.
+
+## Rollout
+
+Desktops can't be switched by the agent (no passwordless sudo on z14; blac and
+the Mac rebuild locally). Servers go through `deploy`.
+
+| Host | How | Who |
+|---|---|---|
+| z14 | agent builds `.#z14`; `sudo nixos-rebuild switch --flake ~/git/nixconfig#z14`, then log out/in so Hyprland 0.57 actually runs | user |
+| 206-dev | `deploy 206-dev` (server canary) | agent |
+| 205-builder | `deploy 205` | agent |
+| 203-media | `deploy 203` | agent |
+| ext-mail | `deploy ext-mail` (public IP, not tailnet) | agent |
+| observability | `deploy observability --hostname 89.167.83.90` + rescue ssh opts | agent |
+| 201-mono | `deploy 201`, last, watched | agent |
+| blac | on blac: `sudo nixos-rebuild switch --flake ~/git/nixconfig#blac --impure` (needs the commit in blac's checkout; it reads its own `/etc/nixos/hardware-configuration.nix`, so it can't be built from z14) | user |
+| Mac | `sudo nix run nix-darwin/nix-darwin-26.11#darwin-rebuild -- switch --flake ~/git/nixconfig --impure` on the Mac (needs the commit there) | user |
+
+**tailscaled restarts on every server deploy.** In 26.11 its unit has
+`stopIfChanged = false` and a `path` built from 26.11 packages, so the channel
+change alone rewrites the unit. Restarting tailscaled mid-activation over the
+tailnet has rolled back 203 and half-activated observability before
+(`nixconfig-ops`). So each server first gets `deploy <host> --dry-activate` to
+see what would restart. ext-mail and observability have public, non-tailnet
+paths. 201/203/205/206 are reachable only over the tailnet unless on the home
+LAN (`--hostname 192.168.x.y`), so if tailscaled is in the restart list there
+and nobody is at home, those wait for a LAN session.
+
+## Open decisions
+
+- **HM release-26.11 vs master.** Picked release-26.11 to match the channel.
+  Alternative: stay on master (27.05) as before; same mismatch distance as today.
+- **clan 26.05 branch on 26.11 nixpkgs** (user picked this over waiting or
+  moving clan to `main`).
+
+## Risks / back-out
+
+- Eval breakage from removed/renamed options: surfaces at build time, nothing
+  activates. Fix forward.
+- Hyprland 0.57 config grammar: checked with `--verify-config` before the
+  z14 switch. hy3 and Hyprland come from one nixpkgs, so the plugin ABI pairing
+  holds by construction (`hyprctl plugin list` after login).
+- Back out a host: previous generation (`nixos-rebuild switch --rollback`, or
+  boot menu); servers auto-roll back on lost connectivity. Back out the
+  change: revert the commit and redeploy.

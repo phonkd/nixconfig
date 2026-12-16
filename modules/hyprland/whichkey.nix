@@ -14,7 +14,7 @@
         rev = "7671c88fb378359b2aaae62dc6afb1be512a01c8";
         hash = "sha256-ooXLWFrJ1qy/QLPcmAgpnjhqK5o0xc3o3UEzNiYsHLE=";
       };
-      quickshell = inputs.caelestia.inputs.quickshell.packages.${pkgs.system}.default;
+      quickshell = inputs.caelestia.inputs.quickshell.packages.${pkgs.stdenv.hostPlatform.system}.default;
       driver = "${source}/drivers/hypr-whichkey";
       overlay = pkgs.runCommand "hypr-whichkey-shell.qml" { } ''
         cp ${source}/quickshell/shell.qml "$out"

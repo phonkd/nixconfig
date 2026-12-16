@@ -14,7 +14,7 @@
     {
       programs.zed-editor = {
         enable = true;
-        package = inputs.nixpkgs-unstable.legacyPackages.${pkgs.system}.zed-editor;
+        package = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.zed-editor;
         userKeymaps = [
           {
             context = "Workspace";

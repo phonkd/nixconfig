@@ -1,21 +1,9 @@
-{ inputs, ... }:
+{ ... }:
 {
   flake.nixosModules.homelab-model-router =
-    { config, pkgs, ... }:
+    { config, ... }:
     {
-      # Stable lacks this module. Keep the upstream module and its package
-      # together on our existing unstable pin; no local service wrapper.
-      imports = [
-        "${inputs.nixpkgs-unstable}/nixos/modules/services/misc/cliproxyapi.nix"
-      ];
-
-      # This newer module adds manual anchors absent from stable's redirect
-      # table. The manual can still build without validating that table.
-      documentation.nixos.checkRedirects = false;
-      documentation.nixos.extraModules = [
-        "${inputs.nixpkgs-unstable}/nixos/modules/services/misc/cliproxyapi.nix"
-      ];
-
+      # Module and package both come from stable since nixos-26.11.
       sops.secrets.cliproxyapi-api-key = {
         restartUnits = [ "cliproxyapi.service" ];
       };
@@ -25,7 +13,6 @@
 
       services.cliproxyapi = {
         enable = true;
-        package = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.cliproxyapi;
         settings = {
           config-version = 8;
           server = {

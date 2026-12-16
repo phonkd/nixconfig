@@ -29,7 +29,7 @@
         android-tools
         unzip
         heimdall
-        inputs.wutchatwusdat.packages.${pkgs.system}.default
+        inputs.wutchatwusdat.packages.${pkgs.stdenv.hostPlatform.system}.default
       ];
       programs.zsh.shellAliases.wcwd = "wutchatwusdat";
       programs.zsh.shellAliases.codex = "codex --approve-for-me";
@@ -56,10 +56,10 @@
         self.homeModules.zed-editor
       ];
       home.packages = [
-        inputs.llm-agents.packages.${pkgs.system}.opencode2
+        inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.opencode2
         pkgs.distrobox
         pkgs.distrobox-tui
-        inputs.nixpkgs-unstable.legacyPackages.${pkgs.system}.heidisql
+        inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.heidisql
       ];
     };
   # Gated on host.is.nixosDesktop. No `imports` needed -- system-minimal

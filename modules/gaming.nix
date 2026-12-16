@@ -16,7 +16,9 @@
 
           jdks = [
             graalvmPackages.graalvm-ce
-            zulu8
+            # GTK off: on Linux zulu8 links gtk2, marked broken in nixos-26.11.
+            # Minecraft renders through LWJGL, so only Swing's native look is lost.
+            (zulu8.override { gtkSupport = false; })
             zulu17
             zulu
           ];

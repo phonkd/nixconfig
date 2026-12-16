@@ -31,10 +31,10 @@ in
   programs.rofi = {
     enable = true;
     package = pkgs.rofi;
-    # Kept in step with the matugen theme's own `font` below. 13 rather than
-    # 12 because the panel runs at scale 1 on ~162 DPI, so every px is literal.
-    font = "Inter 13";
-    extraConfig = {
+    settings = {
+      # Kept in step with the matugen theme's own `font` below. 13 rather than
+      # 12 because the panel runs at scale 1 on ~162 DPI, so every px is literal.
+      font = "Inter 13";
       # `modes` is rofi 2.0's spelling (`modi` is the pre-2.0 alias).
       modes = "combi,bitwarden:${rbwMode},audio:${sinkSwitcher},drun,run,${windowMode}";
       # Ctrl+<n> jumps to mode <n> from anywhere in the launcher: drun, run
@@ -73,7 +73,7 @@ in
     # Alt+0 opens "Output Devices" (modules/hyprland.nix). Unlike the Rofi
     # switcher, this intentionally includes easyeffects_sink as a choice.
     # The Rofi audio mode remains available as a fallback.
-    extensions = [ inputs.vicinae-extensions.packages.${pkgs.system}.pulseaudio ];
+    extensions = [ inputs.vicinae-extensions.packages.${pkgs.stdenv.hostPlatform.system}.pulseaudio ];
   };
 
   home.packages = (with pkgs; [

@@ -1,4 +1,4 @@
-{ self, inputs, ... }:
+{ self, ... }:
 {
   # Broker-only integration: services.intune also installs the management
   # portal/agent. Reuse Microsoft's packaged 3.x units without that dependency.
@@ -74,18 +74,8 @@
             "microsoft-identity-broker"
           ];
 
+        # Needs broker >= 3.0.2 (nixos-26.11 ships it; 26.05 had 3.0.1).
         services.microsoft-identity-broker.enable = lib.mkDefault true;
-        # The root nixos-26.05 input still carries 3.0.1. The already-locked
-        # unstable input has maintained 3.0.2 packaging; use its native package
-        # option without an overlay, copied derivation or changing any locks.
-        services.microsoft-identity-broker.package =
-          let
-            brokerPkgs = import inputs.nixpkgs-unstable {
-              system = pkgs.stdenv.hostPlatform.system;
-              config.allowUnfreePredicate = pkg: lib.getName pkg == "microsoft-identity-broker";
-            };
-          in
-          brokerPkgs.microsoft-identity-broker;
         # Already provided by the shared desktop baseline; keep the login
         # dependency explicit for this work-desktop integration.
         services.gnome.gnome-keyring.enable = true;

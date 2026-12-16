@@ -155,7 +155,7 @@
         k9s
         stern
         tree
-        minio-client
+        rclone # S3/Garage client; minio-client (mc) was abandoned upstream
         yq
         sops
         prek
@@ -207,13 +207,6 @@
           "--header='ctrl-d: only this dir'"
           "--bind='ctrl-d:reload(atuin search --cmd-only --print0 --reverse --filter-mode directory)+change-prompt(dir> )'"
         ];
-      }
-      # HM master asserts fzf >= 0.73 for this; 26.05 ships 0.72 and nushell
-      # is unused. Guarded on the option existing: the android host's pinned
-      # home-manager (nixpkgs-android in flake.nix) predates it, where false
-      # is already the behaviour.
-      // lib.optionalAttrs (options.programs.fzf ? enableNushellIntegration) {
-        enableNushellIntegration = false;
       };
       programs.btop = {
         enable = true;
