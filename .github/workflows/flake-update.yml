@@ -51,10 +51,18 @@ jobs:
           scripts/public-cve-scan.sh scan "$RUNNER_TEMP/cve-before.json" >/dev/null ||
             echo "::warning::public CVE scan failed on the current lock"
 
+      # Every root input except those a runner can't fetch: path: inputs (a
+      # local directory) and ssh:// ones (private, no key here). A bare
+      # `nix flake update` died on those from 2026-10-24 on. Read from the
+      # lock, so new inputs are covered; the PR body names what was skipped.
       - name: Update flake.lock
         id: update
         run: |
-          nix flake update
+          skip=$(jq -r '.nodes as $n | $n[.root].inputs | to_entries[] | select(.value | type == "string")
+            | select($n[.value].original | .type == "path" or (.url // "" | startswith("ssh://"))) | .key' flake.lock)
+          mapfile -t update < <(jq -r '.nodes.root.inputs | keys[]' flake.lock | grep -vxF "$skip")
+          nix flake update "${update[@]}"
+          echo "skipped=$(paste -sd, <<<"$skip" | sed 's/,/, /g')" >>"$GITHUB_OUTPUT"
           if git diff --quiet flake.lock; then
             echo "changed=false" >>"$GITHUB_OUTPUT"
           else
@@ -70,6 +78,8 @@ jobs:
 
       - name: Write PR body
         if: steps.update.outputs.changed == 'true'
+        env:
+          SKIPPED: ${{ steps.update.outputs.skipped }}
         run: |
           {
             scripts/public-cve-scan.sh report \
@@ -78,6 +88,9 @@ jobs:
             scripts/flake-versions.sh report \
               "$RUNNER_TEMP/before.json" "$RUNNER_TEMP/after.json" \
               "$RUNNER_TEMP/old.lock" flake.lock
+            if [ -n "$SKIPPED" ]; then
+              printf '\n_Not updated, CI cannot fetch them: %s. Update those locally._\n' "$SKIPPED"
+            fi
           } >"$RUNNER_TEMP/body.md"
           cat "$RUNNER_TEMP/body.md" >>"$GITHUB_STEP_SUMMARY"
 
