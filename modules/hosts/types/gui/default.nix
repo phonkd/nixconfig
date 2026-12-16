@@ -56,6 +56,7 @@
       ];
       home.packages = [
         inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.opencode2
+        inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.opencode2-desktop
         pkgs.distrobox
         pkgs.distrobox-tui
         inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.heidisql
