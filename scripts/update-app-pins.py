@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pick a GitHub release and update the pinned desktop app in nixconfig."""
+"""Review the latest stable releases and update desktop app pins in nixconfig."""
 
 import argparse
 import fcntl
@@ -24,9 +24,9 @@ SHA256 = r"[0-9a-f]{64}"
 SRI_SHA256 = r"sha256-[A-Za-z0-9+/]{43}="
 
 
-def pick(prompt, rows):
+def pick(prompt, rows, *options):
     result = subprocess.run(
-        ["fzf", "--no-multi", "--no-sort", "--prompt", prompt],
+        ["fzf", "--no-multi", "--no-sort", "--prompt", prompt, *options],
         input="\n".join(rows) + "\n",
         text=True,
         stdout=subprocess.PIPE,
@@ -35,7 +35,7 @@ def pick(prompt, rows):
     if result.returncode in (1, 130):
         return None
     result.check_returncode()
-    return result.stdout.strip()
+    return result.stdout.rstrip("\n")
 
 
 def asset_url(repository, version):
@@ -52,9 +52,13 @@ def releases(repository, current):
     )
     stable = {}
     prereleases = {}
-    for release in (entry for page in json.loads(response) for entry in page):
+    published = (
+        release for page in json.loads(response) for release in page
+        if not release["draft"] and release["published_at"]
+    )
+    for release in sorted(published, key=lambda entry: entry["published_at"], reverse=True):
         tag = release["tag_name"]
-        if release["draft"] or not re.fullmatch(f"v{VERSION}", tag):
+        if not re.fullmatch(f"v{VERSION}", tag):
             continue
         version = tag[1:]
         url = asset_url(repository, version)
@@ -66,7 +70,7 @@ def releases(repository, current):
             prereleases[f"{tag:<20} {date}  pre-release{pinned}"] = version
         else:
             stable[f"{tag:<20} {date}  stable{pinned}"] = version
-    return stable | prereleases
+    return next(iter(stable.values()), None), stable | prereleases
 
 
 def find_pin(app, repository, source):
@@ -129,52 +133,70 @@ def write_update(path, original, updated):
         os.close(directory)
 
 
+def update_app(app):
+    repository = REPOSITORIES[app]
+    module = "modules/work/default.nix" if app == "RustyTeams" else "modules/desktop.nix"
+    path = ROOT / module
+    source = path.read_text()
+    pin, current, checksum = find_pin(app, repository, source)
+    latest, choices = releases(repository, current)
+    if not choices:
+        raise ValueError(f"No releases with the expected x86_64 Linux download found for {app}")
+
+    proposal = f"v{current} → v{latest} (latest stable)" if latest else f"v{current} (no stable release)"
+    header = "Enter: confirm   e: choose version   s: skip app   Esc: stop"
+    while True:
+        decision = pick(f"{app} > ", [proposal], "--disabled", "--expect=e,s", "--header", header)
+        if decision is None:
+            return False
+        key = decision.partition("\n")[0]
+        if key == "s":
+            return True
+        if key != "e":
+            version = latest or current
+            break
+        selected = pick(f"{app} release > ", choices, "--header", "Enter: confirm   Esc: back")
+        if selected is not None:
+            version = choices[selected]
+            break
+
+    if version == current:
+        print(f"{app} is already pinned to v{current}.")
+        return True
+
+    url = asset_url(repository, version)
+    new_checksum = subprocess.check_output(
+        ["nix-prefetch-url", "--type", "sha256", url], text=True,
+    ).strip()
+    hash_format = "sri" if app == "Spotifast" else "base16"
+    new_checksum = subprocess.check_output(
+        ["nix", "hash", "convert", "--hash-algo", "sha256", "--to", hash_format, new_checksum],
+        text=True,
+    ).strip()
+    if not re.fullmatch(SRI_SHA256 if hash_format == "sri" else SHA256, new_checksum):
+        raise ValueError(f"Nix did not return a SHA-256 in {hash_format} format")
+
+    block = pin[0]
+    if app in ("RustyTeams", "Spotifast"):
+        for field, value in (("checksum", new_checksum), ("version", version)):
+            start, end = pin.span(field)
+            block = block[:start - pin.start()] + value + block[end - pin.start():]
+    else:
+        block = block.replace(f'"{asset_url(repository, current)}"', f'"{url}"', 1)
+        block = block.replace(f'sha256 = "{checksum}"', f'sha256 = "{new_checksum}"')
+    write_update(path, source, source[:pin.start()] + block + source[pin.end():])
+    print(f"{app}: v{current} → v{version} in {module}. Review the diff before rebuilding.")
+    return True
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("app", nargs="?", choices=REPOSITORIES, help="skip the app picker")
+    parser.add_argument("app", nargs="?", choices=REPOSITORIES, help="review only this app (default: all apps)")
     args = parser.parse_args()
     try:
-        app = args.app or pick("App > ", REPOSITORIES)
-        if app is None:
-            return
-        repository = REPOSITORIES[app]
-        module = "modules/work/default.nix" if app == "RustyTeams" else "modules/desktop.nix"
-        path = ROOT / module
-        source = path.read_text()
-        pin, current, checksum = find_pin(app, repository, source)
-        choices = releases(repository, current)
-        if not choices:
-            raise ValueError(f"No releases with the expected x86_64 Linux download found for {app}")
-        selected = pick(f"{app} release > ", choices)
-        if selected is None:
-            return
-        version = choices[selected]
-        if version == current:
-            print(f"{app} is already pinned to v{current}.")
-            return
-
-        url = asset_url(repository, version)
-        new_checksum = subprocess.check_output(
-            ["nix-prefetch-url", "--type", "sha256", url], text=True,
-        ).strip()
-        hash_format = "sri" if app == "Spotifast" else "base16"
-        new_checksum = subprocess.check_output(
-            ["nix", "hash", "convert", "--hash-algo", "sha256", "--to", hash_format, new_checksum],
-            text=True,
-        ).strip()
-        if not re.fullmatch(SRI_SHA256 if hash_format == "sri" else SHA256, new_checksum):
-            raise ValueError(f"Nix did not return a SHA-256 in {hash_format} format")
-
-        block = pin[0]
-        if app in ("RustyTeams", "Spotifast"):
-            for field, value in (("checksum", new_checksum), ("version", version)):
-                start, end = pin.span(field)
-                block = block[:start - pin.start()] + value + block[end - pin.start():]
-        else:
-            block = block.replace(f'"{asset_url(repository, current)}"', f'"{url}"', 1)
-            block = block.replace(f'sha256 = "{checksum}"', f'sha256 = "{new_checksum}"')
-        write_update(path, source, source[:pin.start()] + block + source[pin.end():])
-        print(f"{app}: v{current} → v{version} in {module}. Review the diff before rebuilding.")
+        for app in (args.app,) if args.app else REPOSITORIES:
+            if not update_app(app):
+                break
     except (OSError, subprocess.CalledProcessError, ValueError) as error:
         parser.exit(1, f"{parser.prog}: {error}\n")
     except KeyboardInterrupt:
