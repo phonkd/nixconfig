@@ -8,12 +8,29 @@
 
 {
   flake.homeModules.desktop =
-    { config, pkgs, ... }:
+    { config, pkgs, lib, ... }:
+    let
+      # TEMPORARY: Discord from unstable. 1.0.171 dropped the legacy module
+      # updater, so 26.11's package dies with "Cannot find module
+      # 'discord_desktop_core'" (nixpkgs#587050). Fixed by #596428, backported
+      # to release-26.11 as #602224 (merged 2026-12-16) but not yet in the
+      # nixos-26.11 channel at our pin. Once flake.lock's nixpkgs includes
+      # it, drop this and use pkgs.discord again.
+      discordPkgs = import inputs.nixpkgs-unstable {
+        inherit (pkgs.stdenv.hostPlatform) system;
+        config.allowUnfreePredicate =
+          pkg:
+          builtins.elem (lib.getName pkg) [
+            "discord"
+            "discord-unwrapped"
+          ];
+      };
+    in
     {
       home.packages = with pkgs; [
         nicotine-plus
         localsend
-        (discord.override {
+        (discordPkgs.discord.override {
           #withOpenASAR = true;
           # Needs vencord >= 1.15.16: 1.15.13 crashed on Discord's Nov 2026 web
           # build ("i.A is not a constructor") and looped the client at startup.
