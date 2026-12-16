@@ -13,13 +13,25 @@ let
       # not -- so Hyprland holds logind's handle-lid-switch lock (exec-once
       # below) and decides here instead: keep awake on -> only blank the panel,
       # so music, wifi and downloads carry on; off -> suspend as before. Docked
-      # (another monitor up) does nothing, like logind's
+      # (an external monitor up) does nothing, like logind's
       # HandleLidSwitchDocked=ignore. A shell that doesn't answer isn't "true",
       # so it falls back to suspend.
+      #
+      # Works from the lid's *state*, not the switch edge, so it can run again
+      # whenever a monitor goes away: closing the lid at the desk and then
+      # pulling the dock used to leave the laptop awake in the bag until the
+      # battery was flat, because the only check ran at close time (docked)
+      # and logind's own re-check is the thing the inhibitor below blocks.
       jq = "${pkgs.jq}/bin/jq";
-      lidClose = pkgs.writeShellScript "hypr-lid-close" ''
-        monitors=$(${hyprctl} monitors -j)
-        [ "$(echo "$monitors" | ${jq} length)" -gt 1 ] && exit 0
+      # `closed` = called from the switch event itself, which is the truth even
+      # if the ACPI state file still lags it.
+      lidCheck = pkgs.writeShellScript "hypr-lid-check" ''
+        if [ "''${1:-}" != closed ]; then
+          ${pkgs.gnugrep}/bin/grep -qs closed /proc/acpi/button/lid/*/state || exit 0
+        fi
+        monitors=$(${hyprctl} monitors -j) || exit 0
+        external=$(echo "$monitors" | ${jq} '[.[] | select(.name | test("^(eDP|LVDS|DSI)-") | not)] | length')
+        [ "$external" -gt 0 ] && exit 0
         if [ "$(${lib.getExe' config.programs.caelestia.package "caelestia-shell"} ipc call idleInhibitor isEnabled)" = true ]; then
           for m in $(echo "$monitors" | ${jq} -r '.[].name | select(startswith("eDP"))'); do
             ${hyprctl} dispatch dpms off "$m"
@@ -28,11 +40,25 @@ let
           ${pkgs.systemd}/bin/systemctl suspend
         fi
       '';
-      # The loop ends once Hyprland's socket is gone, handing the lid back to
-      # logind for the greeter or a tty.
+      # Re-check the lid whenever a monitor is removed. The pause lets the
+      # rest of a dock's outputs go too, and rides out a dock that drops and
+      # reconnects within a few seconds (the Thunderbolt G4 does). socat ends
+      # with Hyprland's socket, which releases the inhibitor and hands the lid
+      # back to logind for the greeter or a tty.
+      lidWatch = pkgs.writeShellScript "hypr-lid-watch" ''
+        ${pkgs.socat}/bin/socat -u \
+          "UNIX-CONNECT:$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket2.sock" - |
+          while IFS= read -r event; do
+            case "$event" in
+              monitorremoved\>\>*)
+                ${pkgs.coreutils}/bin/sleep 5
+                ${lidCheck}
+                ;;
+            esac
+          done
+      '';
       lidInhibit = "${pkgs.systemd}/bin/systemd-inhibit --what=handle-lid-switch --who=Hyprland"
-        + " --why='Lid follows the Caelestia keep-awake toggle' --mode=block"
-        + " ${pkgs.bash}/bin/sh -c 'while ${hyprctl} version >/dev/null 2>&1; do sleep 30; done'";
+        + " --why='Lid follows the Caelestia keep-awake toggle' --mode=block ${lidWatch}";
       # SHORTCUTS: add or change a line in the lists below.
       # Each line is "MODIFIERS, KEY, ACTION, ARGUMENT". For example:
       #   "SUPER SHIFT, T, exec, ${kitty}"
@@ -103,7 +129,7 @@ let
           "SUPER, B, exec, ${pkgs.playerctl}/bin/playerctl play-pause"
           "SUPER, N, exec, ${pkgs.playerctl}/bin/playerctl next"
           "SUPER SHIFT, N, exec, ${pkgs.playerctl}/bin/playerctl previous"
-          ", switch:on:Lid Switch, exec, ${lidClose}"
+          ", switch:on:Lid Switch, exec, ${lidCheck} closed"
           ", switch:off:Lid Switch, exec, ${hyprctl} dispatch dpms on"
         ];
         bindm = [
