@@ -20,8 +20,8 @@
 # nixpkgs has no AFFiNE *server* (`pkgs.affine`/`affine-bin` is the Electron
 # desktop client), so this and its search backend run under oci-containers.
 # podman, not docker: docker's daemon installs its own iptables
-# chains and bridge, and both candidate hosts are routing-sensitive (201 does
-# NAT for wg0 and is the tailscale exit node, 203 runs a ProtonVPN full tunnel
+# chains and bridge, and both candidate hosts are routing-sensitive (201 is
+# the tailscale exit node and subnet router, 203 runs a ProtonVPN full tunnel
 # whose ip rules must stay below Tailscale's) -- podman with --network=host
 # adds neither.
 #

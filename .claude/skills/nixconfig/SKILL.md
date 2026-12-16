@@ -35,7 +35,7 @@ carry `kind`, `platform`, `tags`, `extraModules`.
 
 | Host | Tags (relevant) | Notes |
 |---|---|---|
-| 201-mono | reverse-proxy, homelab-server, observability-sender | tailnet 100.64.0.5; LAN 192.168.3.201. Traefik :443 (api :8080, metrics :8083), homepage :8082, authelia :9091, vaultwarden :8000, paperless :28981, open-webui :11111, syncthing, garage, DNS |
+| 201-mono | reverse-proxy, homelab-server, observability-sender | tailnet 100.64.0.5; LAN 192.168.3.201. Traefik :443 (api 127.0.0.1:8080, metrics 127.0.0.1:8083), homepage :8082, authelia :9091, vaultwarden :8000, paperless :28981, open-webui :11111, syncthing, garage, DNS |
 | 203-media | media-server, gigaplayer-server, observability-sender | tailnet 100.64.0.3; LAN 192.168.1.203 (ens18, default gw) + 192.168.3.203 (ens19, policy-routed table 203). nixflix *arr stack, jellyfin :8096 (NVENC, RTX 3060 Ti passthrough), sabnzbd :8080, slskd :5030, ollama :11434, oCIS :9200, samba shares. nftables firewall: everything open to 192.168.3.201 only |
 | observability (Hetzner) | observability-server, headscale coordinator (`hs.phonkd.net`) | tailnet 100.64.0.4 (ssh/deploy ride this). Loki :3100, Mimir :9009, Grafana :3000 served on the tailnet too — the metrics/log data plane moved there when wg-obs (`10.9.0.1`) was retired (`plans/retire-wg-obs.md`) |
 
@@ -67,7 +67,10 @@ with `ipfilter = true` (the old `*.int.w.phonkd.net` scheme is retired — see
 Available middlewares: `forward-auth` (authelia, `*.w.phonkd.net`),
 `forward-auth-home` (authelia, `*.home.phonkd.net` — a session cookie is only
 valid for the parent domain that set it, so traefik picks by suffix),
-`ip-filter`, `pve-headers`, `vnc-root-rewrite`. Self-signed HTTPS backend → `scheme = "https"` +
+`ip-filter`, `pve-headers`, `vnc-root-rewrite`. Every websecure router also gets
+`security-headers` (HSTS, nosniff, referrer policy) from the entrypoint, and the
+default TLS option is `sniStrict`: a name with no cert (or a bare-IP client) gets
+no handshake, not the default cert. Self-signed HTTPS backend → `scheme = "https"` +
 `transport = "insecureTransport"`. Homepage live widgets need the API key in
 `sops.templates."homepage.env"` as `HOMEPAGE_VAR_<APP>_KEY` (reverse-proxy block of
 arr-slime.nix).

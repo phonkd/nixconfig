@@ -6,9 +6,15 @@
 # is.server -> server-globalconfig/server-sops.
 #
 # This file owns only what's unique to 201-mono: hostname, network
-# interface, wireguard (Samba shares moved to 203-media). Both modules below
-# self-gate on host.name too, belt-and-braces against accidental import
+# interface, firewall (Samba shares moved to 203-media). The module below
+# self-gates on host.name too, belt-and-braces against accidental import
 # elsewhere.
+#
+# The legacy client VPN (wg0, udp/51820, 10.8.0.0/24 + NAT) is gone: neither
+# peer had ever completed a handshake, and the tailnet replaced it. Exit-node
+# forwarding never depended on its NAT: tailscale's useRoutingFeatures =
+# "server" sets the forwarding sysctls and tailscaled MASQUERADEs its own
+# traffic (modules/tailnet.nix).
 { ... }:
 {
   flake.nixosModules."201-mono" =
@@ -48,53 +54,14 @@
       security.sudo.wheelNeedsPassword = false;
       networking.hostName = "201-mono";
       networking.networkmanager.dhcp = "internal";
+      # No 80: traefik has no plain-HTTP entrypoint (ACME is DNS-01) and
+      # nothing else binds it. 22 is the LAN break-glass sshd.
       networking.firewall.allowedTCPPorts = [
-        80
         443
         22
       ];
       boot.loader.systemd-boot.configurationLimit = 10;
       # Distributed-build client wiring comes from builder-client, imported
       # via oldblac-vm -- see modules/hosts/types/server/builder.nix.
-    };
-  flake.nixosModules."201-wireguard" =
-    {
-      config,
-      pkgs,
-      lib,
-      ...
-    }:
-    lib.mkIf (config.noughty.host.name == "201-mono") {
-      networking.wireguard.interfaces = {
-        wg0 = {
-          # Generate with: (umask 077; wg genkey > private.key); wg pubkey <
-          # private.key > public.key. Client keys the same way.
-          privateKeyFile = "/etc/wireguard/private.key";
-          listenPort = 51820;
-
-          ips = [ "10.8.0.1/24" ];
-
-          peers = [
-            {
-              publicKey = "CCr+3q0HCQKSBX2GV0l4OeflCYGdlbOqQ17rn0Khv3I=";
-              allowedIPs = [ "10.8.0.2/32" ];
-            }
-            {
-              publicKey = "8Cu7eXjrMef0k1CN0amimPLI2YKP/nKyFgHAH0sDMyg=";
-              allowedIPs = [ "10.8.0.3/32" ];
-            }
-          ];
-        };
-      };
-
-      networking.firewall = {
-        allowedUDPPorts = [ 51820 ];
-      };
-
-      networking.nat = {
-        enable = true;
-        externalInterface = "ens18";
-        internalInterfaces = [ "wg0" ];
-      };
     };
 }

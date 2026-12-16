@@ -153,7 +153,6 @@
       [
         self.nixosModules.oldblac-vm
         self.nixosModules."201-mono"
-        self.nixosModules."201-wireguard"
         self.nixosModules."homelab-dns"
         self.nixosModules.homelab-model-router
       ];

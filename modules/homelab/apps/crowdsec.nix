@@ -20,7 +20,17 @@
         hub.collections = [
           "crowdsecurity/linux"
           "crowdsecurity/sshd"
+          # Also pulls in base-http-scenarios and http-cve.
           "crowdsecurity/traefik"
+          # Brute-force scenarios for the two public login forms on this
+          # host (auth.w / vw.w). Both parsers key on the syslog program name,
+          # which the journalctl sources below supply via labels.type =
+          # "syslog": SYSLOG_IDENTIFIER is "authelia" / "vaultwarden".
+          # authelia's parser handles the JSON log format the nixpkgs module
+          # defaults to; vaultwarden's needs the UTC offset set in
+          # vaultwarden.nix.
+          "LePresidente/authelia"
+          "Dominic-Wagner/vaultwarden"
         ];
         settings.acquisitions = [
           {
@@ -29,15 +39,36 @@
             labels.type = "syslog";
           }
           {
+            source = "journalctl";
+            journalctl_filter = [ "_SYSTEMD_UNIT=authelia-main.service" ];
+            labels.type = "syslog";
+          }
+          {
+            source = "journalctl";
+            journalctl_filter = [ "_SYSTEMD_UNIT=vaultwarden.service" ];
+            labels.type = "syslog";
+          }
+          {
             # Traefik logs come from Loki rather than the local journal:
             # traefik ships app+access logs to Loki via OTLP (traefik.nix), and
-            # crowdsec tails the query below via Loki's websocket API.
+            # crowdsec polls the query below through Loki's query_range API.
             # labels.type feeds the s00-raw non-syslog parser, which sets
             # program="traefik" — the hub traefik parser's filter matches on
             # that.
+            #
+            # The query does two things before crowdsec sees a line. Measured
+            # on 2026-12-14, the bare selector left all 413k lines unparsed:
+            # - `DownstreamStatus != ""` keeps access-log lines only. The
+            #   traefik app log shares service_name and has no parser here;
+            #   only access lines carry that structured-metadata field.
+            # - `trim`: traefik's OTLP access-log body is the CLF line plus a
+            #   trailing "\n", and the hub parser's CLF grok is anchored on
+            #   `ms$`, which a trailing newline never matches.
+            # This only rewrites what crowdsec reads. The structured-metadata
+            # fields stay in Loki for debugging.
             source = "loki";
             url = "http://100.64.0.4:3100";
-            query = ''{service_name="traefik"}'';
+            query = ''{service_name="traefik"} | DownstreamStatus != "" | line_format "{{ __line__ | trim }}"'';
             labels.type = "traefik";
             # Do NOT make startup depend on the tailnet being converged. By
             # default the datasource probes <url>/ready before acquisition
@@ -127,7 +158,6 @@
                 "192.168.3.0/24"
                 "192.168.1.0/24"
                 "192.168.2.0/24"
-                "10.8.0.0/16"
                 # The headscale tailnet: single-user, headscale-authenticated,
                 # and holds only our own devices. This is the entry that
                 # actually matters — away from the LAN every one of our clients
