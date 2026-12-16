@@ -2,6 +2,18 @@
 
 **Repo(s):** nixconfig   **Status:** in-progress
 
+> **Phase 2 — Hyprland session to Lua (blocks z14 and blac).** Hyprland 0.57 is
+> Lua-only: `ConfigManager.cpp` always builds the Lua config manager and the
+> config lookup only finds `hyprland.lua`; `hyprland.conf` is ignored and a
+> stock Lua config gets generated instead. An earlier note here assumed 0.57
+> still read hyprlang because the package links hyprlang — wrong. HM's
+> `configType = "lua"` does not translate our hyprlang-style settings (binds,
+> rules, exec-once render as invalid or wrong Lua), so the session is being
+> ported to the 0.57 API on branch `hyprland-lua` (worktree, subagent). z14 and
+> blac stay on their 26.05 generation until it passes `--verify-config` and
+> lands on main. z14's 26.11 closure (kernel, pipewire, quickshell) is
+> already built and in z14's store, so only the config changes remain.
+
 ## Goal
 
 Move every host off `nixos-26.05` (end of support 2026-12-31) onto `nixos-26.11`.
@@ -89,8 +101,8 @@ One release-line change, landed as one commit on `main`, rolled out host by host
 - [ ] Watch after deploy: paperless-ngx 3.0 on 201 (major; module migrates and
       generates the secret key, sqlite so no DBENGINE change), slskd 0.25 on 203,
       ACME certs reissued as ec384 (new default; no TLSA records pin them).
-- [ ] Check Caelestia 2.6.0 still knows every `programs.caelestia.settings`
-      key we set (`_shell.nix`), and `Hyprland --verify-config` on the
+- [x] Check Caelestia 2.6.0 still knows every `programs.caelestia.settings`
+      key we set (`_shell.nix`) — it does — and `Hyprland --verify-config` on the
       generated config with 0.57.2.
 - [ ] Commit to `main`.
 - [ ] Roll out (see below), ticking each host.
@@ -110,7 +122,7 @@ the Mac rebuild locally). Servers go through `deploy`.
 | observability | `deploy observability --hostname 89.167.83.90` + rescue ssh opts | agent |
 | 201-mono | `deploy 201`, last, watched | agent |
 | blac | on blac: `sudo nixos-rebuild switch --flake ~/git/nixconfig#blac --impure` (needs the commit in blac's checkout; it reads its own `/etc/nixos/hardware-configuration.nix`, so it can't be built from z14) | user |
-| Mac | `sudo nix run nix-darwin/nix-darwin-26.11#darwin-rebuild -- switch --flake ~/git/nixconfig --impure` on the Mac (needs the commit there) | user |
+| Mac | — sold; not part of this rollout (still in the registry) | — |
 
 **tailscaled restarts on every server deploy.** In 26.11 its unit has
 `stopIfChanged = false` and a `path` built from 26.11 packages, so the channel
@@ -121,6 +133,20 @@ see what would restart. ext-mail and observability have public, non-tailnet
 paths. 201/203/205/206 are reachable only over the tailnet unless on the home
 LAN (`--hostname 192.168.x.y`), so if tailscaled is in the restart list there
 and nobody is at home, those wait for a LAN session.
+
+**Used: LAN jump through blac.** blac sits on the home LAN (192.168.1.179) and
+takes Tailscale SSH, so a deploy from z14 reaches the LAN hosts through it and
+never rides the target's own tailscaled:
+
+    NIX_CONFIG='max-jobs = 0' deploy <host> --hostname 192.168.3.<x> \
+      --ssh-opts "-o ConnectTimeout=10 -o IdentitiesOnly=no \
+        -o ProxyJump=phonkd@100.64.0.13 -i /home/phonkd/.ssh/id_ed25519_priv"
+
+LAN addresses: 201 → 192.168.3.201, 203 → 192.168.1.203, 205 → 192.168.3.205,
+206 → 192.168.3.206. `max-jobs = 0` keeps compiles off the laptop.
+
+- [x] 206-dev — deployed 2026-12-16 via the jump; `running`, no failed units,
+      tailnet back.
 
 ## Open decisions
 
