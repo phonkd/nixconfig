@@ -2,7 +2,8 @@
 #
 #   builder-client -- offload x86_64-linux builds to 205-builder. Holds the
 #                     nixremote PRIVATE key (via sops). oldblac-vm imports it,
-#                     so every homelab VM is a build client.
+#                     so every homelab VM is a build client (204-agent
+#                     excepted: the tailnet ACL gives it no SSH).
 #   builder-server -- accept offloaded builds: the nixremote account + its
 #                     AUTHORIZED (public) key + trusted-users. Imported only
 #                     by 205-builder.
@@ -31,7 +32,8 @@
       #
       # Port 22 here is Tailscale SSH (each host's real sshd is on :5432), so
       # the connection is authorised by tailnet identity + the headscale
-      # ACL; sshKey below is belt-and-braces for if that path ever goes away.
+      # ACL (tag:trusted, or tag:homelab as nixremote only); sshKey below is
+      # belt-and-braces for if that path ever goes away.
       #
       # maxJobs is what actually caps how many builds this client runs on
       # 205 at once; 205's own max-jobs doesn't apply to offloaded builds.

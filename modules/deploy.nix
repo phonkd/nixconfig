@@ -5,8 +5,8 @@
 #   1. flake.deploy.nodes -- one deploy-rs node per registry entry with
 #      `deploy.hostname = "<ip>"`, activating the host's system profile as
 #      root (ssh as phonkd + sudo) with magic rollback. Builds run on
-#      whatever invokes `deploy` -- on the Mac that's offloaded to
-#      205-builder via nix.buildMachines.
+#      whatever invokes `deploy` -- on z14/blac that's offloaded to
+#      205-builder via builder-client.
 #
 #      Node keys strip any leading "<digits>-" ("201-mono" -> "mono"):
 #      deploy-rs parses the node as a Nix attr path, and a bare identifier
@@ -18,7 +18,8 @@
 #      builds+deploys that branch; `--all` does every node; `--remote-build`
 #      builds on the target instead of offloading (fallback when 205 is
 #      down); any other -flag is handed to deploy-rs. Wired onto the Mac and
-#      every NixOS desktop. Package attr is deploy-cli, NOT deploy, so it
+#      every NixOS desktop; the tailnet ACL lets only z14/blac SSH to
+#      targets. Package attr is deploy-cli, NOT deploy, so it
 #      doesn't collide with the flake.deploy output (deploy-rs evaluates
 #      `<flake>#deploy` and needs the schema, not this derivation).
 #

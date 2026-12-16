@@ -166,7 +166,7 @@ nixpkgs.config.allowUnfreePredicate = pkg: builtins.elem (lib.getName pkg) [ "oc
 - **Default to committing straight to `main`, but don't push** — no feature branch,
   no PR — since most changes here are small homelab tweaks and PR ceremony is pure
   overhead for a single-user repo. Then apply it yourself: run `deploy <host>`
-  from the Mac (see `nixconfig-ops`), which builds from the committed HEAD and
+  from z14 or blac (see `nixconfig-ops`), which builds from the committed HEAD and
   activates the target directly — no push-to-GitHub or pull-on-target step.
   Only branch + open a PR when the user says so, or the
   change is large/risky enough that a review pass genuinely matters (e.g. something

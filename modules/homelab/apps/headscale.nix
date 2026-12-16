@@ -6,9 +6,8 @@
 # plans/headscale-mesh.md. Fully self-hosted: embedded DERP relay, so nothing
 # but the clients themselves touches Tailscale's infra.
 #
-# Coordinator is internet-facing (unlike the rest of obs, which is wg-only):
-#   - tcp/443  HTTPS control API + embedded DERP-over-HTTPS
-#   - tcp/80   Let's Encrypt HTTP-01 challenge
+# Coordinator is internet-facing (unlike obs's other services, tailnet-only):
+#   - tcp/443  HTTPS control API + embedded DERP-over-HTTPS + ACME TLS-ALPN-01
 #   - udp/3478 STUN (embedded DERP NAT traversal)
 # A public DNS A record hs.phonkd.net -> obs public IP must exist BEFORE first
 # deploy, or the ACME cert fails and headscale won't serve HTTPS. If obs sits
@@ -58,7 +57,11 @@
           };
 
           tls_letsencrypt_hostname = "hs.phonkd.net";
-          tls_letsencrypt_challenge_type = "HTTP-01";
+          # Validated on the :443 listener itself, so tcp/80 stays closed.
+          tls_letsencrypt_challenge_type = "TLS-ALPN-01";
+
+          # Defaults to ":50443" on all interfaces; the CLI uses the socket.
+          grpc_listen_addr = "127.0.0.1:50443";
 
           # Embedded DERP — no dependency on tailscale.com relays.
           derp = {
@@ -69,6 +72,7 @@
               region_id = 999;
               region_code = "headscale";
               region_name = "Headscale Embedded DERP";
+              verify_clients = true; # relay only our own nodes (pin the default)
               stun_listen_addr = "0.0.0.0:3478";
               automatically_add_embedded_derp_region = true;
             };
@@ -78,10 +82,7 @@
         };
       };
 
-      networking.firewall.allowedTCPPorts = [
-        80
-        443
-      ];
+      networking.firewall.allowedTCPPorts = [ 443 ];
       networking.firewall.allowedUDPPorts = [ 3478 ];
     };
 }

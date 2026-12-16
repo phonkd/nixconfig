@@ -15,7 +15,7 @@
 #   deploy      : { hostname = "<ip>"; }  (optional)
 #       Opts a NixOS host into `deploy <host>` (deploy-rs, modules/deploy.nix).
 #       Only entries setting this become deploy-rs nodes; hostname is the
-#       host's tailnet IP (100.64.0.x), the address the Mac reaches it at.
+#       host's tailnet IP (100.64.0.x), the address deploy reaches it at.
 #       Per-host ssh quirks (e.g. the hetzner VMs' :5432 sshd + id_rsa key)
 #       live in programs.ssh.matchBlocks, not here — deploy-rs honors
 #       ~/.ssh/config.
