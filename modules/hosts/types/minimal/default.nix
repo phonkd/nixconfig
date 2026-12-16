@@ -60,6 +60,26 @@
             identityFile = "~/.ssh/id_ed25519_priv";
             identitiesOnly = true;
           };
+          # Forgejo on 201 (modules/homelab/apps/forgejo.nix): its built-in
+          # SSH server is on 2222 because Tailscale SSH owns :22 on the tailnet
+          # IP. Setting the port here lets scp-style `git@git.home.phonkd.net:o/r`
+          # URLs work. ProxyCommand none + normal host-key checking: on work
+          # hosts (z14, Mac) the bedag `Host *` catch-all would otherwise send
+          # this through its SOCKS proxy and turn off known_hosts (see
+          # work-ssh-bypass in modules/work/default.nix). Both are harmless
+          # elsewhere.
+          "forgejo" = {
+            host = "git.home.phonkd.net";
+            port = 2222;
+            user = "git";
+            identityFile = "~/.ssh/id_ed25519_priv";
+            identitiesOnly = true;
+            proxyCommand = "none";
+            extraOptions = {
+              StrictHostKeyChecking = "accept-new";
+              UserKnownHostsFile = "~/.ssh/known_hosts";
+            };
+          };
         };
         matchBlocks."*" = {
           addKeysToAgent = "yes";

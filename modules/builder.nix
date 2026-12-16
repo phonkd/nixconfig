@@ -71,6 +71,7 @@ let
     homelab-syncthing
     homelab-vaultwarden
     homelab-paperless
+    homelab-forgejo
     homelab-crowdsec
     homelab-arr-slime
     homelab-ocis

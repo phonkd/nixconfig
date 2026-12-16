@@ -129,6 +129,9 @@
                   "paperless.home.phonkd.net"
                   "seerr.home.phonkd.net"
                   "affine.home.phonkd.net"
+                  # Also keeps git-over-HTTPS clients (no browser, no cookie)
+                  # working through the forward-auth middleware.
+                  "git.home.phonkd.net"
                 ];
                 policy = "bypass";
                 networks = [ "internal" ];
