@@ -9,7 +9,6 @@
         "${config.home.homeDirectory}/git/HF/skills/hf-teams";
     in
     {
-      home.file.".codex/skills/hf-teams".source = skill;
       home.file.".claude/skills/hf-teams".source = skill;
     };
 }

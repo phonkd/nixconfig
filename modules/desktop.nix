@@ -95,8 +95,8 @@
       programs.rea.enable = true;
 
       # REA MCP server declaration, picked up by Claude Code and opencode through
-      # programs.mcp when enabled. Codex keeps its own mutable config.toml. The rea
-      # wrapper already defaults GHIDRA_INSTALL_DIR/JAVA_HOME to Ghidra 12.1 + JDK 21.
+      # programs.mcp when enabled. The rea wrapper already defaults
+      # GHIDRA_INSTALL_DIR/JAVA_HOME to Ghidra 12.1 + JDK 21.
       # Keep the large tool catalog out of agent contexts unless explicitly enabled.
       programs.mcp = {
         enable = true;

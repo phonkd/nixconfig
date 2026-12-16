@@ -84,7 +84,6 @@
       # Shared desktop baseline lives in modules/desktop.nix, gated on
       # noughty.host.is.nixosDesktop.
       home-manager.users.phonkd.home.packages = [
-        inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.codex
         inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.kimi-code
       ];
 

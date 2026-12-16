@@ -32,7 +32,6 @@
         inputs.wutchatwusdat.packages.${pkgs.stdenv.hostPlatform.system}.default
       ];
       programs.zsh.shellAliases.wcwd = "wutchatwusdat";
-      programs.zsh.shellAliases.codex = "codex --approve-for-me";
     };
   flake.homeModules.gui-nixos =
     {
@@ -142,7 +141,6 @@
         "affine"
         "spotify"
         "claude-code@latest"
-        "codex"
         "utm"
         "eqmac"
         "microsoft-teams"
