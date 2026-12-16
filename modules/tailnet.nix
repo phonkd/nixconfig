@@ -28,6 +28,8 @@
         # package is pinned separately in nixpkgs-headscale.
         package = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.tailscale;
         openFirewall = true; # udp/41641 for direct peer-to-peer
+        # A tag:server key: a node enrolling with it gets no outbound access
+        # until an admin adds its role tags (apps/headscale-policy.hujson).
         authKeyFile = config.sops.secrets.headscale_authkey.path;
         extraUpFlags = [
           "--login-server"

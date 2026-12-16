@@ -1,80 +1,92 @@
 // Canonical headscale ACL / Tailscale-SSH policy for the homelab mesh.
 //
 // NOT loaded by Nix (headscale runs `policy.mode = "database"`, see
-// headscale.nix). This file is the source of truth kept under version control;
-// apply it to the running coordinator out of band:
+// headscale.nix). Apply it to the running coordinator out of band:
 //
 //   scp modules/homelab/apps/headscale-policy.hujson observability:/tmp/
-//   sudo headscale policy check -f /tmp/headscale-policy.hujson   # validate
-//   sudo headscale policy set   -f /tmp/headscale-policy.hujson   # store in db
+//   sudo headscale policy check -f /tmp/headscale-policy.hujson
+//   sudo headscale policy set   -f /tmp/headscale-policy.hujson
 //
-// Re-apply after editing. See plans/headscale-mesh.md step 6.
+// check/set also run `tests`/`sshTests` below and reject the file if any
+// fails, including when a tag has no node yet: tag nodes first. Staged
+// rollout and back-out: the PR for branch hardening/tailnet-trusted-devices.
 {
-  // Single-user tailnet: every node is enrolled under headscale user `phonkd`.
-  // Allow full connectivity among the user's own devices and through exit nodes.
-  // Since Headscale 0.29, * covers only tailnet addresses, not the internet.
-  "acls": [
-    {
-      "action": "accept",
-      "src": ["*"],
-      "dst": ["*:*", "autogroup:internet:*"],
-    },
-  ],
-  // Exit nodes advertised by our own nodes are approved automatically, so the
-  // approval is version-controlled here rather than surviving only as
-  // out-of-band `headscale nodes approve-routes` state in the coordinator DB.
-  //
-  // This does NOT route anything: an approved exit node is merely *offered*.
-  // Traffic only moves when a client explicitly runs
-  // `tailscale set --exit-node=...`, which nothing in nix ever does. Today only
-  // 201-mono advertises (modules/tailnet.nix). See plans/g14-vpn.md.
-  //
-  // NB "routes" is deliberately absent: auto-approving subnet routes is the
-  // thing that could hijack the Mac's work traffic (overlapping RFC1918) --
-  // that remains the hard rule in plans/headscale-mesh.md. Exit nodes are
-  // 0.0.0.0/0 and opt-in per client, which is why they are safe here.
-  //
-  // An exit node is a PAIR of routes, 0.0.0.0/0 + ::/0, and neither layer will
-  // let you split it -- measured on headscale 0.28.0 / tailscale 1.98.10:
-  //   - the client refuses to advertise one half: "0.0.0.0/0 advertised without
-  //     its IPv6 counterpart, please also advertise ::/0";
-  //   - `headscale nodes approve-routes -i 5 -r 0.0.0.0/0` re-approves ::/0
-  //     anyway, even from a cleared state and with this autoApprover removed.
-  // So "approve only the working half" is not an option, and dropping this
-  // autoApprover buys nothing. It stays.
-  //
-  // That pairing used to be a problem and no longer is. 201-mono had no IPv6
-  // upstream at all, so the ::/0 half was a black hole: clients selecting the
-  // exit node got a v6 default aimed at a host that could not forward v6, and
-  // anything with a AAAA record stalled instead of failing over to v4.
-  //
-  // Fixed properly rather than worked around. Init7 delegates a static /48 by
-  // DHCPv6-PD, UniFi advertises a /64 onto the homelab LAN, and 201 needed
-  // accept_ra = 2 to take it -- as a forwarding host, the default of 1 means
-  // "accept RAs if forwarding is disabled", i.e. nothing. See the comment in
-  // modules/hosts/201-mono.nix. Both halves of the exit node are now real:
-  // measured from a laptop over the exit node, v6 egress 2a02:168:b066:… and v4
-  // egress 85.195.231.133, example.com 200 over v6 in 0.18 s.
-  //
-  // Do NOT add an `unreachable ::/0` on 201 as a "fast fail" mitigation. It was
-  // tried while the black hole existed and made no measurable difference
-  // (0.68 s with it, 0.41 s without); it is now actively wrong.
-  //
-  // 203-media is the deliberate exception and must stay that way: its Proton
-  // tunnel is IPv4-only, so it refuses RAs outright (modules/hosts/203-media.nix)
-  // and holds no v6 address. Same LAN as 201, opposite setting, on purpose.
-  "autoApprovers": {
-    "exitNode": ["phonkd@"],
+  // Untagged nodes (user phonkd, autogroup:member) are UNTRUSTED -- including
+  // anything newly enrolled. More access comes only from tags an admin sets
+  // with `headscale nodes tag -i <id> -t <tags>`, which replaces the node's
+  // tag set and takes it out of autogroup:member. Owner lists are empty so no
+  // device can tag itself via `tailscale up --advertise-tags`.
+  "tagOwners": {
+    "tag:trusted": [], // z14, blac, the phone
+    "tag:server": [], // every server; the pre-auth key's tag; grants nothing alone
+    "tag:homelab": [], // 201, 203, 205, 206 (not 204)
+    "tag:agent": [], // 204-agent (Hermes)
+    "tag:gateway": [], // 201-mono
+    "tag:builder": [], // 205-builder
+    "tag:obs": [], // observability
   },
-  // ...and Tailscale SSH into any of them, as any non-root user or root.
-  // `root` is listed explicitly (autogroup:nonroot excludes it) so deploy-rs
-  // activation can use tailnet SSH in Phase 2.
+  "hosts": {
+    "home-lan": "192.168.3.0/24", // 201's subnet route
+  },
+
+  // Since 0.29 `*` means tailnet addresses only; LAN and internet are explicit.
+  "acls": [
+    {"action": "accept", "src": ["tag:trusted"], "dst": ["*:*", "home-lan:*", "autogroup:internet:*"]},
+    // Web via traefik, home.phonkd.net split DNS (modules/dns.nix), exit node.
+    {"action": "accept", "src": ["autogroup:member"], "dst": ["tag:gateway:53,443", "autogroup:internet:*"]},
+    // Alloy push (observability.nix), 201's traefik OTLP + crowdsec Loki tail,
+    // Hermes' Mimir API. ext-mail ships over the Hetzner private network.
+    {"action": "accept", "src": ["tag:homelab", "tag:agent"], "dst": ["tag:obs:3100,9009"]},
+    // grafana.phonkd.net (apps/orphans.nix).
+    {"action": "accept", "src": ["tag:gateway"], "dst": ["tag:obs:3000"]},
+    // Build offload over Tailscale SSH (types/server/builder.nix).
+    {"action": "accept", "src": ["tag:homelab"], "dst": ["tag:builder:22"]},
+    // Builds fetch blobs.home.phonkd.net (bluetooth-audio/_aptx-adaptive.nix).
+    {"action": "accept", "src": ["tag:builder"], "dst": ["tag:gateway:53,443"]},
+  ],
+
+  // Each rule also needs a packet rule to :22 above. deploy-rs logs in as
+  // phonkd and sudoes; root is listed for direct root logins.
   "ssh": [
+    {"action": "accept", "src": ["tag:trusted"], "dst": ["tag:server", "tag:trusted"], "users": ["autogroup:nonroot", "root"]},
+    // nixremote only; 204 is deliberately no build client: no SSH from it.
+    {"action": "accept", "src": ["tag:homelab"], "dst": ["tag:builder"], "users": ["nixremote"]},
+  ],
+
+  // 201's exit node is approved by policy so the approval is versioned here;
+  // it routes nothing until a client runs `tailscale set --exit-node`. No
+  // "routes" entry on purpose: approving 192.168.3.0/24 stays manual
+  // (plans/headscale-mesh.md hard rule: RFC1918 overlap with the Mac's work
+  // VPN). Once approved, only tag:trusted is handed the route.
+  "autoApprovers": {
+    "exitNode": ["tag:gateway"],
+  },
+
+  // Every src must match a node, so keep one untagged device enrolled (or
+  // drop the autogroup:member entry).
+  "tests": [
+    {"src": "tag:trusted", "accept": ["tag:server:22", "tag:obs:3100", "192.168.3.201:443"]},
     {
-      "action": "accept",
-      "src": ["autogroup:member"],
-      "dst": ["autogroup:self"],
-      "users": ["autogroup:nonroot", "root"],
+      "src": "autogroup:member",
+      "accept": ["tag:gateway:443", "tag:gateway:53"],
+      "deny": ["tag:gateway:22", "tag:server:22", "tag:obs:3000", "tag:obs:3100", "192.168.3.201:443"],
     },
+    {
+      "src": "tag:agent",
+      "accept": ["tag:obs:3100", "tag:obs:9009"],
+      "deny": ["tag:server:22", "tag:trusted:22", "tag:gateway:443", "tag:obs:3000"],
+    },
+    {
+      "src": "tag:homelab",
+      "accept": ["tag:obs:3100", "tag:obs:9009", "tag:builder:22"],
+      "deny": ["tag:obs:22", "tag:gateway:22", "tag:trusted:22", "tag:obs:3000"],
+    },
+    {"src": "tag:builder", "accept": ["tag:gateway:443", "tag:gateway:53"]},
+    {"src": "tag:gateway", "accept": ["tag:obs:3000"]},
+  ],
+  "sshTests": [
+    {"src": "tag:trusted", "dst": ["tag:server"], "accept": ["phonkd", "root"]},
+    {"src": "tag:homelab", "dst": ["tag:builder"], "accept": ["nixremote"], "deny": ["root", "phonkd"]},
+    {"src": "tag:agent", "dst": ["tag:server"], "deny": ["root", "phonkd", "nixremote"]},
   ],
 }

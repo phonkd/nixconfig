@@ -1,6 +1,6 @@
 ---
 name: nixconfig-ops
-description: Runbook for operating the running homelab from this Mac — the `deploy <host> [branch]` command (deploy-rs) that rebuilds any NixOS host, the headscale/Tailscale mesh every homelab connection now rides (NOT the old sing-box proxy), checking service status and logs over ssh, querying Loki/Mimir, and sops secret hygiene. Use when deploying/rebuilding a host, restarting or debugging a live service, or when ssh to a homelab host hangs. Architecture and module-wiring questions belong to the `nixconfig` skill, not this one.
+description: Runbook for operating the running homelab from a trusted device (z14/blac) — the `deploy <host> [branch]` command (deploy-rs) that rebuilds any NixOS host, the headscale/Tailscale mesh every homelab connection now rides (NOT the old sing-box proxy), checking service status and logs over ssh, querying Loki/Mimir, and sops secret hygiene. Use when deploying/rebuilding a host, restarting or debugging a live service, or when ssh to a homelab host hangs. Architecture and module-wiring questions belong to the `nixconfig` skill, not this one.
 ---
 
 # Operating the homelab
@@ -30,10 +30,10 @@ deploy --list         # show deployable hosts
   `nix run github:serokell/deploy-rs -- --skip-checks .#agent`. Hermes rebuilds
   it locally with
   `sudo -n nixos-rebuild switch --flake /var/lib/hermes/workspace/agent-vms#204-agent`.
-- **Builds run on 205-builder.** deploy-rs builds from the Mac, and the Mac
-  offloads every `x86_64-linux` derivation to 205 via `nix.buildMachines`
-  (`modules/hosts/mac.nix`). Nothing host-side to trigger. (To move the build
-  elsewhere later, that's the `nix.buildMachines` block, not the deploy tool.)
+- **Deploy from z14 or blac**, the only `tag:trusted` computers; the tailnet
+  ACL denies the Mac SSH. deploy-rs builds locally and offloads every
+  `x86_64-linux` derivation to 205 (`builder-client`,
+  `modules/hosts/types/server/builder.nix`).
 - **`--remote-build` / `-r` — fallback when 205 is offline.** Passes
   `--remote-build` to deploy-rs so the target host builds its own closure
   (every deploy node is `x86_64-linux`, so it can). Use it when the builder VM
@@ -100,7 +100,11 @@ ssh observability                            # alias `obs` too
 ```
 
 Auth is **Tailscale SSH** — by tailnet identity + headscale ACL. There is no
-port, key, or known_hosts entry to get right over the tailnet.
+port, key, or known_hosts entry to get right over the tailnet. Who may do what
+is `modules/homelab/apps/headscale-policy.hujson`: `tag:trusted` (z14, blac,
+the phone) gets SSH and every port; untagged devices (the Mac, anything newly
+enrolled) only 201's :443/:53 and the exit node. "Can't SSH anywhere" usually
+means the device is untagged — check `sudo headscale nodes list` on obs.
 
 Host → tailnet IP: `204-agent=100.64.0.1`, `205-builder=100.64.0.2`,
 `203-media=100.64.0.3`, `observability=100.64.0.4`, `201-mono=100.64.0.5`,
@@ -116,8 +120,9 @@ so `deploy` rides the tailnet too.
 - Non-ssh traffic goes **direct, no proxy**: `curl http://100.64.0.4:3100/ready`.
 - In scripts use `ssh -o ConnectTimeout=8 -o BatchMode=yes` so an offline host
   fails fast instead of hanging.
-- **SMB**: `smb://100.64.0.3` directly (203's samba `hosts allow` includes
-  `100.64.0.0/10`). The old `smb://127.0.0.1:8445` sing-box forward is gone.
+- **SMB**: `smb://100.64.0.3` directly, trusted devices only (203's samba
+  `hosts allow` includes `100.64.0.0/10`). The old `smb://127.0.0.1:8445`
+  sing-box forward is gone.
 - **Non-enrolled LAN boxes** (Proxmox `192.168.3.47`, etc.) are reached by
   ssh-jump through 203 — `~/.ssh/config` has a `192.168.1.* 192.168.3.*` block
   with `ProxyCommand ssh phonkd@100.64.0.3 nc %h %p`. So they need 203 up.
@@ -126,7 +131,10 @@ so `deploy` rides the tailnet too.
   if it's down, homelab access is unaffected.
 - **Break-glass when the tailnet is broken**: obs's real sshd is on **:5432**
   at its public IP — `ssh obs-rescue-public` (alias in `mac.nix`; the raw
-  `ssh 89.167.83.90` matches the same block). That is the only non-tailnet
+  `ssh 89.167.83.90` matches the same block; from z14:
+  `ssh -o ProxyCommand=none -i ~/.ssh/id_ed25519_priv -p 5432 phonkd@89.167.83.90`).
+  It ignores the headscale ACL, so it is also the way back after a bad
+  `headscale policy set`. That is the only non-tailnet
   path: the wg-obs tunnel (`10.9.0.1`) and its `obs-rescue` alias are gone
   (`plans/retire-wg-obs.md`), so `10.9.0.1` answers 502 or nothing.
   The block exists because that address otherwise falls through to the bedag
