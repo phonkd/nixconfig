@@ -188,6 +188,18 @@
         }
       ];
 
+      # The YubiKey, straight in a USB-C port, sometimes hangs at power-on and
+      # the initrd's USB hub worker retries it for up to ~80 s. Resume has to
+      # freeze that worker before loading the image and gives up after the
+      # default 20 s ("resume failed (-16)"), so the session was lost and the
+      # laptop booted fresh (Dec 7, Dec 16). Give the initrd's resume attempt
+      # two minutes; if it still falls through to a normal boot, put the
+      # default back so suspend's freezer isn't left waiting that long.
+      boot.initrd.systemd.services.systemd-hibernate-resume = {
+        preStart = "echo 120000 > /sys/power/pm_freeze_timeout";
+        postStop = "echo 20000 > /sys/power/pm_freeze_timeout";
+      };
+
       # limine (not systemd-boot): the g14-stopgap rebuild already installed
       # limine to this disk. No secureBoot -- that's blac's, which has
       # enrolled keys.
