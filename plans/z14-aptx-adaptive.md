@@ -1,0 +1,72 @@
+# aptX Adaptive playback on z14
+
+**Repo:** nixconfig (+ 201-mono Garage bucket)  **Status:** in-progress
+
+## Goal
+Play to E (Bose) with aptX Adaptive from z14 for playback-only listening, instead
+of AAC. E caps AAC at 192 kb/s (sep6 caps `... 82 ee 00`), the same total as the
+LC3 48_4_1 duplex preset; aptX Adaptive runs at roughly 279-427 kb/s. E
+advertises aptX Adaptive over A2DP to z14: remote endpoint sep10, codec 0xff,
+vendor 0x000000d7, codec id 0x00ad. LC3 duplex stays the mode for using the mic.
+
+## Approach
+1. **A2DP must come back after LE-only reconnects.** Done in d8f3e04: the z14
+   PipeWire patch now requests missing `bluez5.auto-connect` profiles once per
+   new connection. Before, E's LE microphone alone marked the device connected
+   and A2DP was never requested.
+2. **Vendor tables.** theacrat/aptx-linux (clean-room Rust encoder plus
+   PipeWire codec plugin, MIT) extracts its numeric tables at build time from
+   Qualcomm's `libaptXAdaptiveEnc.so`. Source: the OnePlus 15,
+   `/vendor/dsp/adsp/libaptXAdaptiveEnc.so` via adb, or the `dsp` partition of
+   its full OTA. Only the R1/R2 `libaptXAdaptiveEnc.so` works; `Enc3`/`Enc4`
+   are rejected by the build.
+3. **Private blob hosting.** The blob is never committed or made public. It
+   goes in a Garage bucket with global alias `blobs.home.phonkd.net`, website
+   access enabled, behind a traefik route on 201 with `ipfilter = true`
+   (tailnet/LAN only). Builds use `pkgs.fetchurl` with a fixed hash, so
+   205-builder fetches it itself; no `requireFile`/`nix-store --add-fixed` step
+   on each machine.
+4. **Package** the plugin (pinned rev) with nixpkgs-unstable's rustPlatform
+   (rustc 1.99; upstream needs >= 1.99) and `APTX_ADAPTIVE_SO` pointing at the
+   fetched blob. `pkg-config` must report the patched PipeWire's plugindir so
+   the passthrough finds the real aptX plugin. Install the cdylib as
+   `lib/spa-0.2/bluez5/libspa-codec-bluez5-aptx.so` (upstream's `aptx` slot).
+5. **z14 wiring:** on the existing pipewire/wireplumber user-unit drop-ins set
+   `SPA_PLUGIN_DIR=<plugin>/lib/spa-0.2:<pipewire>/lib/spa-0.2`,
+   `APTX_ADAPTIVE_SLOT=aptx`, `APTX_ADAPTIVE_DEFAULT_MODE=hq`. Skip upstream's
+   WirePlumber guard script: it only matters for headsets that also expose
+   aptX HD, and E has no aptX HD endpoint (SBC sep5, AAC sep6, aptX Adaptive
+   sep10).
+
+## Steps
+- [x] A2DP auto-connect retry in the z14 PipeWire patch (d8f3e04); rebuild z14.
+- [ ] Plug in the OnePlus 15 (USB debugging); check `/vendor/dsp/adsp` for the
+      library and pull it. Fallback: OTA `payload.bin` -> `dsp` image.
+- [ ] Garage bucket + 201 traefik route; upload; fetch test from 205-builder.
+- [ ] Package the plugin; fail early if the build rejects the tables.
+- [ ] z14 drop-ins; rebuild; choose "A2DP Sink, codec aptX Adaptive" in
+      pavucontrol; listening test; check the plugin's `aptx-adaptive: drift`
+      journal line.
+
+## Open decisions
+- **Bucket name / scope:** `blobs.home.phonkd.net` as a general place for
+  private build inputs (Citrix could move there later). Alternative: a
+  single-purpose bucket.
+- **Default mode:** HQ on connect (upstream default). LL (~265 kb/s, lower
+  latency) can be switched at runtime with `pw-cli set-param <id> Props
+  '{ quality = 1 }'`.
+- **If the phone only ships Enc3/Enc4:** stop and decide. Options are an older
+  Snapdragon OTA that has the R1/R2 library, or reverse-engineering the newer
+  one (no longer clean-room; for personal use only).
+
+## Risks / rollout
+- Experimental upstream: hardware-tested only on a B&W Px7 S2e. Bose is
+  untested with this encoder. AKS-Logic's separate implementation once played
+  on a QC Ultra gen 1, so Bose does accept aptX Adaptive from Linux.
+- The plugin loads inside WirePlumber's bluez monitor. A crash there takes all
+  Bluetooth audio down. Back out by removing the three environment variables,
+  or boot the previous generation.
+- 201 deploy: only the traefik route changes. 201 currently runs 937ed80;
+  deploy a branch holding just this change unless `main` is going out anyway.
+- Legal: personal interoperability use. The vendor library and the extracted
+  tables are never published, and the bucket is not reachable from the internet.
