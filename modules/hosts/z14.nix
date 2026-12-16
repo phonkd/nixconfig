@@ -102,6 +102,15 @@
         "${lib.getExe pkgs.easyeffects} --hide-window --service-mode"
       ];
 
+      # Displays blank at 15 minutes; don't then burn through the battery until
+      # UPower hibernates at 2%. Caelestia's keep-awake inhibitor covers this too.
+      home-manager.users.phonkd.services.hypridle.settings.listener = lib.mkAfter [
+        {
+          timeout = 1800;
+          on-timeout = "${pkgs.systemd}/bin/systemctl suspend";
+        }
+      ];
+
       # GPG needs an explicit pinentry path for private-key imports and signing.
       home-manager.users.phonkd.services.gpg-agent.pinentry.package = pkgs.pinentry-curses;
 
