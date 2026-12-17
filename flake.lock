@@ -1920,11 +1920,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1792659217,
-        "narHash": "sha256-8qjO6JsXcXDKcikho/dTW1glh6Aq5iyrTWieA7BF6FI=",
+        "lastModified": 1797520752,
+        "narHash": "sha256-reL1U8BVkuoZMMKg65XmnzUO4gHnuIsmEUgjbSrV7EA=",
         "owner": "phonkd",
         "repo": "screenening",
-        "rev": "20ebef8bab968ba595c70e6c642a970004df52e2",
+        "rev": "c5deb121aacfb1f91cc83cef94cd3ebeb4619b59",
         "type": "github"
       },
       "original": {
