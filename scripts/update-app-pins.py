@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Review the latest stable releases and update desktop app pins in nixconfig."""
+"""Review desktop app releases and update pins in nixconfig (stable by default)."""
 
 import argparse
 import fcntl
@@ -44,7 +44,7 @@ def asset_url(repository, version):
     return f"https://github.com/{repository}/releases/download/v{version}/{name}-{version}-{suffix}"
 
 
-def releases(repository, current):
+def releases(repository, current, unstable):
     response = subprocess.check_output(
         ["gh", "api", "--hostname", "github.com", "--paginate", "--slurp",
          f"repos/{repository}/releases?per_page=100"],
@@ -52,6 +52,7 @@ def releases(repository, current):
     )
     stable = {}
     prereleases = {}
+    latest = None
     published = (
         release for page in json.loads(response) for release in page
         if not release["draft"] and release["published_at"]
@@ -66,11 +67,14 @@ def releases(repository, current):
             continue
         date = release["published_at"][:10]
         pinned = "  (pinned)" if version == current else ""
+        if latest is None and (unstable or not release["prerelease"]):
+            channel = "pre-release" if release["prerelease"] else "stable"
+            latest = (version, channel)
         if release["prerelease"]:
             prereleases[f"{tag:<20} {date}  pre-release{pinned}"] = version
         else:
             stable[f"{tag:<20} {date}  stable{pinned}"] = version
-    return next(iter(stable.values()), None), stable | prereleases
+    return latest, stable | prereleases
 
 
 def find_pin(app, repository, source):
@@ -133,17 +137,22 @@ def write_update(path, original, updated):
         os.close(directory)
 
 
-def update_app(app):
+def update_app(app, unstable):
     repository = REPOSITORIES[app]
     module = "modules/work/default.nix" if app == "RustyTeams" else "modules/desktop.nix"
     path = ROOT / module
     source = path.read_text()
     pin, current, checksum = find_pin(app, repository, source)
-    latest, choices = releases(repository, current)
+    latest, choices = releases(repository, current, unstable)
     if not choices:
         raise ValueError(f"No releases with the expected x86_64 Linux download found for {app}")
 
-    proposal = f"v{current} → v{latest} (latest stable)" if latest else f"v{current} (no stable release)"
+    if latest:
+        version, channel = latest
+        proposal = f"v{current} → v{version} (latest {channel})"
+    else:
+        version = current
+        proposal = f"v{current} (no stable release)"
     header = "Enter: confirm   e: choose version   s: skip app   Esc: stop"
     while True:
         decision = pick(f"{app} > ", [proposal], "--disabled", "--expect=e,s", "--header", header)
@@ -153,7 +162,6 @@ def update_app(app):
         if key == "s":
             return True
         if key != "e":
-            version = latest or current
             break
         selected = pick(f"{app} release > ", choices, "--header", "Enter: confirm   Esc: back")
         if selected is not None:
@@ -190,12 +198,14 @@ def update_app(app):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(prog="slop-update", description=__doc__)
+    parser.add_argument("--unstable", action="store_true",
+                        help="propose the newest compatible release, including pre-releases")
     parser.add_argument("app", nargs="?", choices=REPOSITORIES, help="review only this app (default: all apps)")
     args = parser.parse_args()
     try:
         for app in (args.app,) if args.app else REPOSITORIES:
-            if not update_app(app):
+            if not update_app(app, args.unstable):
                 break
     except (OSError, subprocess.CalledProcessError, ValueError) as error:
         parser.exit(1, f"{parser.prog}: {error}\n")
