@@ -89,6 +89,12 @@
         { sops.age.keyFile = "/home/phonkd/.config/sops/age/keys.txt"; }
       ];
 
+      # Repeated home scans drove the CPU to 90°C. Keep other launcher settings editable.
+      home-manager.users.phonkd.programs.vicinae = {
+        mutableSettings = true;
+        settings.providers.files.preferences.autoIndexing = false;
+      };
+
       # Use a background session process rather than the shared user service.
       home-manager.users.phonkd.services.easyeffects.enable = lib.mkForce false;
       home-manager.users.phonkd.wayland.windowManager.hyprland.settings.on = [
