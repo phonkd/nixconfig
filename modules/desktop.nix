@@ -433,26 +433,26 @@
             appId = "ai.storyteller.wordcraft";
             # Upstream release bundles; keep the checksums in both fields so
             # fetchurl verifies them and nix-flatpak detects version changes.
-            sha256 = "333a50c7ddff0d8db76d0c0ef2b9001da1fa2296f3a8e1ed1d27f02c40d613c0";
+            sha256 = "0af20ce3a0c5c99850361e37de44b3396d6993fbf9d96d1f1f8735de6926362f";
             bundle = toString (pkgs.fetchurl {
-              url = "https://github.com/storytold/wordcraft/releases/download/v0.21.0/wordcraft-0.21.0-linux-x86_64.flatpak";
-              sha256 = "333a50c7ddff0d8db76d0c0ef2b9001da1fa2296f3a8e1ed1d27f02c40d613c0";
+              url = "https://github.com/storytold/wordcraft/releases/download/v0.21.0-nightly.20261221.50747801072.1.g8edd3f0ab674/wordcraft-0.21.0-nightly.20261221.50747801072.1.g8edd3f0ab674-linux-x86_64.flatpak";
+              sha256 = "0af20ce3a0c5c99850361e37de44b3396d6993fbf9d96d1f1f8735de6926362f";
             });
           }
           {
             appId = "ai.storyteller.gridcraft";
-            sha256 = "6228f93d8452f2d52fa341d05c85747ae16d5997c8328a1dd1d05dbdf028ff8c";
+            sha256 = "ea35da2ac827427ad5995abb9a801558b14aa9a78f338289a924150a02662f52";
             bundle = toString (pkgs.fetchurl {
-              url = "https://github.com/storytold/gridcraft/releases/download/v0.20.0/gridcraft-0.20.0-linux-x86_64.flatpak";
-              sha256 = "6228f93d8452f2d52fa341d05c85747ae16d5997c8328a1dd1d05dbdf028ff8c";
+              url = "https://github.com/storytold/gridcraft/releases/download/v0.20.0-nightly.20261217.49968391393.1.g8011cdda74a8/gridcraft-0.20.0-nightly.20261217.49968391393.1.g8011cdda74a8-linux-x86_64.flatpak";
+              sha256 = "ea35da2ac827427ad5995abb9a801558b14aa9a78f338289a924150a02662f52";
             });
           }
           {
             appId = "ai.storyteller.deckcraft";
-            sha256 = "93906bcdf242472a8744e8a1e88e8e963a4545cf7b2c532a1d1acd22912e8297";
+            sha256 = "c90c4fd55f120ce9c2dcf527eab4160e4d121bbee9607cf0958067fd5da42760";
             bundle = toString (pkgs.fetchurl {
-              url = "https://github.com/storytold/deckcraft/releases/download/v0.20.0/deckcraft-0.20.0-linux-x86_64.flatpak";
-              sha256 = "93906bcdf242472a8744e8a1e88e8e963a4545cf7b2c532a1d1acd22912e8297";
+              url = "https://github.com/storytold/deckcraft/releases/download/v0.20.0-nightly.20261221.50705357076.1.g3551bfe16af9/deckcraft-0.20.0-nightly.20261221.50705357076.1.g3551bfe16af9-linux-x86_64.flatpak";
+              sha256 = "c90c4fd55f120ce9c2dcf527eab4160e4d121bbee9607cf0958067fd5da42760";
             });
           }
         ];
