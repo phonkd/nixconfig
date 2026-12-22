@@ -1,13 +1,11 @@
 Retain Bluetooth SPA device settings across connection property updates.
 
-The 0.5.19 monitor only stores connected devices. Its native object-info
-handler also destroys an existing child before emitting each connection update.
-Retain disconnected devices in Lua and preserve api.bluez5.device children on
+0.5.21 stores disconnected devices, but the native object-info handler still
+destroys an existing child before emitting each connection update.
+Reuse disconnected devices in Lua and preserve api.bluez5.device children on
 property updates in the native handler. Real object removal still releases them,
 and all other SPA factories keep their existing replacement behavior.
-Reuse the retained device and install its signal handlers only once.
-
-Local fix rebased onto 0.5.19; remove when upstream provides equivalent lifetime.
+Install signal handlers and store the device only on initial creation.
 
 --- a/src/scripts/monitors/bluez/create-device.lua
 +++ b/src/scripts/monitors/bluez/create-device.lua
@@ -88,16 +86,17 @@ Local fix rebased onto 0.5.19; remove when upstream provides equivalent lifetime
  
          log:info (monitor, string.format("%d, %s (%s): %s",
              id, properties["device.description"],
-@@ -94,9 +100,6 @@
+@@ -74,10 +80,6 @@
+             properties["api.bluez5.address"],
+             properties["api.bluez5.connection"]))
  
-           log:info (monitor, "Activated SPA device " .. properties["device.name"])
- 
--          -- Store the device as managed object in the monitor
--          monitor:store_managed_object (id, device)
+-        -- Store the device even if it is not connected, so that its settings
+-        -- are kept while BlueZ connects its profiles
+-        monitor:store_managed_object (id, device)
 -
-           -- Push event to create loopbacks if needed*/
-           local e = source:call ("create-event", "create-bluez-device-loopback-node", device, nil)
-           EventDispatcher.push_event (e)
+         -- Deactivate the device and stop processing if connection is not 'connected'
+         if properties["api.bluez5.connection"] ~= "connected" then
+           log:info (monitor, "Not activating device " .. properties["device.name"])
 --- a/lib/wp/device.c
 +++ b/lib/wp/device.c
 @@ -640,7 +640,12 @@

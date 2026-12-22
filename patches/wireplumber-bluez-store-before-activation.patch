@@ -1,0 +1,25 @@
+Backport the BlueZ storage order from 0.5.21 for the 0.5.19 pin.
+
+--- a/src/scripts/monitors/bluez/create-device.lua
++++ b/src/scripts/monitors/bluez/create-device.lua
+@@ -74,6 +74,10 @@
+             properties["api.bluez5.address"],
+             properties["api.bluez5.connection"]))
+
++        -- Store the device even if it is not connected, so that its settings
++        -- are kept while BlueZ connects its profiles
++        monitor:store_managed_object (id, device)
++
+         -- Deactivate the device and stop processing if connection is not 'connected'
+         if properties["api.bluez5.connection"] ~= "connected" then
+           log:info (monitor, "Not activating device " .. properties["device.name"])
+@@ -94,9 +98,6 @@
+
+           log:info (monitor, "Activated SPA device " .. properties["device.name"])
+
+-          -- Store the device as managed object in the monitor
+-          monitor:store_managed_object (id, device)
+-
+           -- Push event to create loopbacks if needed*/
+           local e = source:call ("create-event", "create-bluez-device-loopback-node", device, nil)
+           EventDispatcher.push_event (e)

@@ -126,7 +126,11 @@
             (unstableAudio.wireplumber.override { pipewire = pipewireLeAudio; }).overrideAttrs
               (old: {
                 # Retain device rules before BlueZ negotiates on reconnect (0.5.18 regression).
-                patches = (old.patches or [ ]) ++ [ ../../patches/wireplumber-bluez-device-lifetime.patch ];
+                patches =
+                  (old.patches or [ ])
+                  ++ lib.optional (lib.versionOlder old.version "0.5.20")
+                    ../../patches/wireplumber-bluez-store-before-activation.patch
+                  ++ [ ../../patches/wireplumber-bluez-device-lifetime.patch ];
               });
 
           # E sounds robotic with the automatic 7.5 ms high-reliability preset.
