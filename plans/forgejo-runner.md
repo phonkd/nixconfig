@@ -1,6 +1,6 @@
 # Forgejo Actions on 205-builder
 
-**Repo:** nixconfig · **Status:** in-progress
+**Repo:** nixconfig · **Status:** done
 
 ## Goal
 
@@ -14,8 +14,17 @@ Keep jobs off the Forgejo server and leave 205 available for Nix builds.
 - [x] Enable Podman and `services.forgejo-runner` on 205 only. Use a Linux
       image with Bash, Git and Node for common actions. Disable privileged jobs,
       host execution and sharing the Podman socket with job containers.
-- [ ] Deploy with `deploy 205`. Verify the runner's scope, labels and heartbeat,
+- [x] Deploy with `deploy 205`. Verify the runner's scope, labels and heartbeat,
       and test a container's access to Forgejo over HTTPS.
+
+## Using the runner
+
+Set `runs-on: linux` or `runs-on: podman` in `.forgejo/workflows/*.yml`.
+Both labels use `docker.io/library/node:24-bookworm`. The Actions cache is
+disabled. On 2026-12-24 Forgejo showed `205-podman` online for `phonkd`.
+A local `forgejo-runner exec` job on 205 verified Git, Node, HTTPS access to
+Forgejo and the absence of both runtime sockets. There were no repositories
+to test event dispatch.
 
 ## Risks and rollback
 

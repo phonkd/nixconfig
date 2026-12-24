@@ -66,10 +66,10 @@ Plain nixpkgs `services.forgejo`. No flake input, no glue code.
       Until then they send it through the bedag SOCKS catch-all. Needs sudo,
       so the user does this.
 
+- [x] Personal [Actions runner](forgejo-runner.md) on 205-builder using Podman.
+
 ## Later (not in this slice)
 
-- **Actions runner**: nixpkgs `services.gitea-actions-runner`/forgejo-runner
-  module, registration token in sops, on 205-builder or 206-dev (not 201).
 - **Metrics**: `metrics.ENABLED` + a token, and an alloy scrape on 201.
 - **Push mirrors** to GitHub/Tangled for public repos.
 - **Offsite**: include `/var/lib/forgejo/dump` in the offsite-backup plan.
