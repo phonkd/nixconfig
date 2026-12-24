@@ -77,7 +77,12 @@
             cache.enabled = false;
           };
         };
-        systemd.services.forgejo-runner-ci.environment.DOCKER_HOST = "unix:///run/podman/podman.sock";
+        systemd.services.forgejo-runner-ci = {
+          # The runner pings Podman immediately, including on first activation.
+          requires = [ "podman.socket" ];
+          after = [ "podman.socket" ];
+          environment.DOCKER_HOST = "unix:///run/podman/podman.sock";
+        };
       };
     };
 }
