@@ -5,7 +5,7 @@
 # oldblac-vm imports builder-client, so this box inherits the client wiring
 # too -- a builder must not offload to itself, so below we import
 # builder-server and mkForce the inherited client config off. This file owns
-# only the host-unique bits: hostname, IP, firewall.
+# the host-unique bits, including the Forgejo Actions runner.
 #
 # Disk UUID caveat: this VM must be cloned from the existing oldblac VM
 # template so partition UUIDs match what oldblac-vm.nix hardcodes (root
@@ -44,6 +44,40 @@
         # so this box never offloads builds to itself.
         nix.distributedBuilds = lib.mkForce false;
         nix.buildMachines = lib.mkForce [ ];
+
+        # Personal runner for phonkd's trusted repositories. The runner uses
+        # Podman's Docker API; job containers must never get its rootful socket.
+        virtualisation.podman.enable = true;
+        sops.secrets."forgejo-runner-token" = {
+          sopsFile = ../homelab/secrets/forgejo-runner.yaml;
+          key = "token";
+          restartUnits = [ "forgejo-runner-ci.service" ];
+        };
+        services.forgejo-runner.instances.ci = {
+          enable = true;
+          secrets.server.connections.default.token_url = config.sops.secrets."forgejo-runner-token".path;
+          settings = {
+            server.connections.default = {
+              url = "https://git.home.phonkd.net/";
+              uuid = "38653363-3637-6434-3531-313638386164";
+            };
+            runner = {
+              capacity = 1;
+              labels = [
+                "linux:docker://docker.io/library/node:24-bookworm"
+                "podman:docker://docker.io/library/node:24-bookworm"
+              ];
+            };
+            container = {
+              docker_host = "-";
+              privileged = false;
+              valid_volumes = [ ];
+            };
+            # No cache listener on the shared builder.
+            cache.enabled = false;
+          };
+        };
+        systemd.services.forgejo-runner-ci.environment.DOCKER_HOST = "unix:///run/podman/podman.sock";
       };
     };
 }
