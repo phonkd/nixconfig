@@ -44,7 +44,8 @@
 
       services.forgejo = {
         enable = true;
-        # Module default package = forgejo-lts. Left alone on purpose.
+        # Follow the regular release line. Review major upgrades before updating the lock.
+        package = inputs.nixpkgs-forgejo.legacyPackages.${pkgs.stdenv.hostPlatform.system}.forgejo;
         database.type = "sqlite3";
         lfs.enable = true;
 

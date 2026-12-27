@@ -4,6 +4,9 @@
     # Newer-than-stable packages, picked per use (tailscale, traefik, jellyfin,
     # immich, ...). Not moved by the stable channel bump.
     nixpkgs-unstable.url = "github:nixos/nixpkgs/nixos-unstable";
+
+    # Update Forgejo security releases independently of Traefik and Tailscale.
+    nixpkgs-forgejo.url = "github:nixos/nixpkgs/nixos-unstable";
     # REA (Reverse Engineer Anything) as a pinned Nix package, wrapped with
     # Ghidra/JDK from its own nixpkgs. Deliberately NOT following our nixpkgs:
     # rea-agents only accepts Ghidra 12.1.x, and its lock keeps it there.

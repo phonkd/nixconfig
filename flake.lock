@@ -1415,6 +1415,22 @@
         "type": "github"
       }
     },
+    "nixpkgs-forgejo": {
+      "locked": {
+        "lastModified": 1798271609,
+        "narHash": "sha256-RyqXT19cGiIB62mtaHsO+FqelbvC+LbF0q211xQyCxY=",
+        "owner": "nixos",
+        "repo": "nixpkgs",
+        "rev": "08188e72276848880a783b2a36619fe3766f3173",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nixos",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
     "nixpkgs-fork": {
       "locked": {
         "lastModified": 1781554518,
@@ -1876,6 +1892,7 @@
         "nixflix": "nixflix",
         "nixpkgs": "nixpkgs_10",
         "nixpkgs-android": "nixpkgs-android",
+        "nixpkgs-forgejo": "nixpkgs-forgejo",
         "nixpkgs-fork": "nixpkgs-fork",
         "nixpkgs-headscale": "nixpkgs-headscale",
         "nixpkgs-immich": "nixpkgs-immich",
