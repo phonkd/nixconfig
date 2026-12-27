@@ -82,9 +82,8 @@ Plain nixpkgs `services.forgejo`. No flake input, no glue code.
   public later only if outside contributors are wanted, or mirror out instead.
 - **SQLite vs Postgres.** SQLite until there is a reason to change; Forgejo can
   migrate later with `forgejo dump --database postgres`.
-- **LTS vs current.** `forgejo-lts` (15.x) vs `forgejo` (17.x). LTS for a quiet
-  homelab; switch with `services.forgejo.package = pkgs.forgejo;` if a 16/17
-  feature is wanted.
+- **LTS vs current.** Originally 15.x LTS. Switched to the regular release
+  line in the [Forgejo 17 upgrade](forgejo-17.md) on 2026-12-27.
 
 ## Risks / rollout
 
