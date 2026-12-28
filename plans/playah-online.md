@@ -32,3 +32,18 @@ desktop `playah search --online` returned ten results in 611 ms. An isolated
 VM database and silent desktop player verified that a one-second rewind
 counted as 1,000 ms replayed. Production still contained only the original
 15 reports, with unknown ranges preserved. Autoplay remained off.
+
+## Follow-up: expired picks
+
+- [x] Reproduce a missing search result while the picker is open. Refresh
+  interactive choices once, requiring the exact provider IDs. Keep the
+  original ranks, queue order and revision. Test with disposable data.
+- [ ] Update the Playah pin, verify a fresh VM backup and deploy while idle.
+  Check the installed CLI and VM using silent audio on an isolated account.
+
+Playah `5a6b60b` (0.21.1) keeps schema 16. After evicting the displayed
+results, the original client returned 404. With this patch, the picker
+recovered the chosen provider ID even when two identically labelled songs
+swapped places. A missing version cancelled the whole edit. YouTube sign-in
+requests have their own error and an official link for explicit selections.
+The pre-deployment backup restored with all 16,007 rows and both sequences.
