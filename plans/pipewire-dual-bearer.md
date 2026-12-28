@@ -29,5 +29,10 @@ On 2026-12-28, WirePlumber loaded the revised PipeWire 1.6.11 plugin via
 a runtime user drop-in. Starting fully disconnected, LE-first connected
 BAP at 11:32:06 and A2DP at 11:32:10. A regular Classic-first Connect
 established A2DP at 11:32:32 and BAP duplex at 11:32:38. Both tests
-ended with aptX Adaptive selected and LC3 duplex available. The runtime
-drop-in expires with the user session; the NixOS switch remains pending.
+ended with aptX Adaptive selected and LC3 duplex available. Removed the
+test drop-in after verification so it cannot shadow the NixOS switch.
+
+The local rebuild hit a 404 for theacrat/aptx-linux. Recovered a30bbd8
+from baizhu945/aptx-linux and archived that revision under phonkd/aptx-linux
+on internal Forgejo. A fresh archive fetch matched the original source hash.
+The plugin built locally with remote builders disabled; all 97 tests passed.

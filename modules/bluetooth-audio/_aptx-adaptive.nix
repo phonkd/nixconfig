@@ -10,7 +10,7 @@
 # 205-builder fetches it by fixed hash.
 {
   rustPlatform,
-  fetchFromGitHub,
+  fetchFromForgejo,
   fetchurl,
   pkg-config,
   pipewire,
@@ -27,8 +27,11 @@ rustPlatform.buildRustPackage {
   pname = "spa-codec-aptx-adaptive";
   version = "0-unstable-2026-10-15";
 
-  src = fetchFromGitHub {
-    owner = "theacrat";
+  # The original theacrat/aptx-linux archive disappeared. This snapshot
+  # preserves the exact Git commit and unpacked source hash.
+  src = fetchFromForgejo {
+    domain = "git.home.phonkd.net";
+    owner = "phonkd";
     repo = "aptx-linux";
     rev = "a30bbd8120f716312c082098a800e64a78e5fd87";
     hash = "sha256-HttlN/9TJgdz4tZYqqHMrx+WNFlhet5uLSuKY8/Emd4=";
