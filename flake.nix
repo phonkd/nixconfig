@@ -89,6 +89,10 @@
     # remains hardcoded to 1.0.0 even for the 2.x releases. 2.6.0 needs
     # Hyprland >= 0.57 (upstream #2260), which nixos-26.11 ships.
     caelestia.url = "github:caelestia-dots/shell/v2.6.0";
+    # git.outfoxxed.me prompts for credentials. Match Caelestia's Quickshell
+    # revision on the public mirror when updating the shell.
+    caelestia.inputs.quickshell.url = "github:quickshell-mirror/quickshell/9b0f339b19057f4731bf3b48293307d7ef241671";
+    caelestia.inputs.quickshell.inputs.nixpkgs.follows = "caelestia/nixpkgs";
     # Prebuilt Vicinae extension packages; the application itself comes from
     # nixpkgs and uses Home Manager's native programs.vicinae module.
     vicinae-extensions = {
