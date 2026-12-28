@@ -7,9 +7,10 @@ Vino snapshot and the dev history; nixconfig for the z14 wiring
 
 ## Forgejo release (2026-12-28)
 
-Publish the driver alone as v0.1.0 on internal Forgejo with an x86_64 Linux
-binary and checksum. Verify anonymous access, switch the flake input, then
-deploy z14. Leave the local research tree and GitHub repository untouched.
+Published v0.1.0 with an x86_64 Linux binary and verified the anonymous
+download and checksum. z14 builds from Forgejo at the same revision as before.
+The service unit is identical. Activation awaits local sudo authentication;
+z14 is outside the deploy CLI's host list. The research tree remains local.
 
 ## Goal
 
