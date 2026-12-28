@@ -395,6 +395,7 @@
         # Stable 1.2.90.451 causes heavy split-lock trapping on z14.
         spotifyPkgs.spotify
         spotifast
+        (import inputs.underplay { inherit pkgs; })
         ipcalc
         virt-viewer
         home-manager

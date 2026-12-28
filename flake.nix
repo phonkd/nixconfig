@@ -157,6 +157,10 @@
       url = "github:phonkd/wutchatwusdat";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    underplay = {
+      url = "git+https://git.home.phonkd.net/phonkd/underplay.git?ref=refs/tags/v0.3.10";
+      flake = false;
+    };
     # z14's dock video driver (plans/displaylink2.md). Its module builds
     # the daemon against the host's own boot.kernelPackages.evdi, so
     # following our nixpkgs only saves fetching a second one.

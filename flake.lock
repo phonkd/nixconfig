@@ -1939,6 +1939,7 @@
         "slop-trove": "slop-trove",
         "sops-nix": "sops-nix",
         "try-rs": "try-rs",
+        "underplay": "underplay",
         "vicinae-extensions": "vicinae-extensions",
         "wrapper-modules": "wrapper-modules",
         "wutchatwusdat": "wutchatwusdat",
@@ -2314,6 +2315,23 @@
         "owner": "phonkd",
         "repo": "try-rs",
         "type": "github"
+      }
+    },
+    "underplay": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798387291,
+        "narHash": "sha256-XFhBEV5rmkpz8pkteH5HqhNX5f/m4YqSpAPrI3+94mE=",
+        "ref": "refs/tags/v0.3.10",
+        "rev": "8706d9f405100fa9f06aebe1afb6d6fe6c5bf703",
+        "revCount": 17,
+        "type": "git",
+        "url": "https://git.home.phonkd.net/phonkd/underplay.git"
+      },
+      "original": {
+        "ref": "refs/tags/v0.3.10",
+        "type": "git",
+        "url": "https://git.home.phonkd.net/phonkd/underplay.git"
       }
     },
     "utils": {
