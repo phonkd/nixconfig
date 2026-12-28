@@ -1,9 +1,15 @@
 # DisplayLink 2 (dl2): an open driver for the z14 dock
 
-**Repo(s):** `~/git/hardcore_benz` (public: github.com/phonkd/hardcore_benz) for
+**Repo(s):** `~/git/hardcore_benz` (git.home.phonkd.net/phonkd/hardcore_benz) for
 the code and its NixOS module; `~/git/dl2` (local only) keeps the RE harness, the
 Vino snapshot and the dev history; nixconfig for the z14 wiring
 **Status:** in-progress
+
+## Forgejo release (2026-12-28)
+
+Publish the driver alone as v0.1.0 on internal Forgejo with an x86_64 Linux
+binary and checksum. Verify anonymous access, switch the flake input, then
+deploy z14. Leave the local research tree and GitHub repository untouched.
 
 ## Goal
 

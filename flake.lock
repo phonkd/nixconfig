@@ -564,15 +564,15 @@
       "locked": {
         "lastModified": 1797266497,
         "narHash": "sha256-hMqSn90O/2jLu4Yxz0igW8dRhq8kr7rJ5BWv2ObpF5k=",
-        "owner": "phonkd",
-        "repo": "hardcore_benz",
+        "ref": "refs/heads/main",
         "rev": "4fc14d7dc4b3024010e04243b5cbe89e27ef04e7",
-        "type": "github"
+        "revCount": 1,
+        "type": "git",
+        "url": "https://git.home.phonkd.net/phonkd/hardcore_benz.git"
       },
       "original": {
-        "owner": "phonkd",
-        "repo": "hardcore_benz",
-        "type": "github"
+        "type": "git",
+        "url": "https://git.home.phonkd.net/phonkd/hardcore_benz.git"
       }
     },
     "hermes-agent": {

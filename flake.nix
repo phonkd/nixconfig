@@ -157,7 +157,7 @@
     # the daemon against the host's own boot.kernelPackages.evdi, so
     # following our nixpkgs only saves fetching a second one.
     hardcore_benz = {
-      url = "github:phonkd/hardcore_benz";
+      url = "git+https://git.home.phonkd.net/phonkd/hardcore_benz.git";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     # Daily-updated AI agent packages for NixOS desktops. Keep upstream's
