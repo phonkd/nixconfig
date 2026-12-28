@@ -3,8 +3,8 @@
     "apkmirror": {
       "flake": false,
       "locked": {
-        "lastModified": 1797436588,
-        "narHash": "sha256-hYUsnhn53PcUTH/U8H8ccV70UoPCrgzMRkp7qJxNuJI=",
+        "lastModified": 1798500567,
+        "narHash": "sha256-jzqPzIDujb4KWUB2Qa+mNxXZ6f5OvA7YCg3Dtf2i34E=",
         "path": "/home/phonkd/work/tries/apkmirror",
         "type": "path"
       },
