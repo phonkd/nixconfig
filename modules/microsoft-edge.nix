@@ -82,17 +82,26 @@
         security.pam.services.greetd.enableGnomeKeyring = true;
 
         home-manager.users.${config.noughty.user.name} = {
+          # PAM unlocks the login keyring, but its --login daemon times out
+          # unless the session completes startup with --start. Hyprland starts
+          # graphical-session-pre.target without running GNOME's autostart.
+          services.gnome-keyring = lib.mkIf (noughtyLib.hostHasTag "hyprland") {
+            enable = true;
+            components = [ "secrets" ];
+          };
+
           # The broker's WebKitGTK sign-in window fails to paint its form under
           # Hyprland: on NVIDIA (blac, 2026-11-03) it exited with Wayland error
           # 71 or stayed blank; on AMD (z14) it went blank after WebKitGTK
           # 2.54.2 (2026-11-10), with only the page footer drawn. Use the native
           # session D-Bus launch configuration to scope software rendering to
           # this broker. Edge, Teams and other desktop apps keep acceleration.
-          # Current-system paths follow the broker package selected above.
+          # Prefer X11 for that workaround. If the XWayland socket disappears,
+          # GTK must still be able to start on Wayland for silent SSO.
           xdg.dataFile."dbus-1/services/com.microsoft.identity.broker1.service".text = ''
             [D-BUS Service]
             Name=com.microsoft.identity.broker1
-            Exec=/run/current-system/sw/bin/env GDK_BACKEND=x11 WEBKIT_DISABLE_DMABUF_RENDERER=1 WEBKIT_DISABLE_COMPOSITING_MODE=1 LIBGL_ALWAYS_SOFTWARE=1 /run/current-system/sw/bin/microsoft-identity-broker
+            Exec=/run/current-system/sw/bin/env GDK_BACKEND=x11,wayland WEBKIT_DISABLE_DMABUF_RENDERER=1 WEBKIT_DISABLE_COMPOSITING_MODE=1 LIBGL_ALWAYS_SOFTWARE=1 /run/current-system/sw/bin/microsoft-identity-broker
           '';
 
           programs.microsoft-edge = {

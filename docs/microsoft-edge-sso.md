@@ -6,15 +6,16 @@
 It enables Edge Stable and the native broker on **work-tagged NixOS desktops**:
 currently `z14` and `blac`. Servers and macOS are unaffected.
 
-- Edge Stable **155.0.4283.45** comes from the root locked Nixpkgs input.
+- Edge Stable comes from the root locked Nixpkgs input.
   Home Manager's native `programs.microsoft-edge.commandLineArgs` selects
   `--password-store=gnome-libsecret` for browser and PWA launches. The desktop's
   existing `NIXOS_OZONE_WL=1`, Hyprland portals and PipeWire remain in use.
-- Broker **3.0.2** comes from the existing locked `nixpkgs-unstable` input via
-  the module's `package` option. The root stable input currently has 3.0.1.
-  No overlay, local derivation, new flake input or mutable package is needed.
+- Broker **3.0.2** comes from the root Nixpkgs input on NixOS 26.11.
+  Its GTK launcher prefers X11 for WebKit rendering and falls back to Wayland
+  if the session's X display is unavailable.
 - GNOME Keyring provides Secret Service; greetd's existing PAM integration
-  unlocks the login keyring. Its password must match the login password.
+  unlocks the login keyring. Home Manager starts its `secrets` component at
+  Hyprland login. Its password must match the login password.
   Passwordless login does not automatically unlock a password-protected keyring.
 - `services.gnome.glib-networking` exposes GIO's dynamically loaded TLS provider
   to the session. The broker's WebKitGTK needs this to load HTTPS sign-in pages;
@@ -201,6 +202,27 @@ authentication path accepts NixOS; authenticated renewal remains a manual test.
 
 ## Validation record
 
+### Broker startup after a delayed first launch on z14 (2026-12-28)
+
+Every broker activation before repair exited with `cannot open display: :0`.
+Hyprland's XWayland process was running, but `/tmp/.X11-unix/X0` was missing.
+The nested XWayland used by the ICA launcher reproduced the socket collision
+in an isolated test: `-displayfd` selected display 0, replaced the filesystem
+socket and removed it on exit. This can still affect other X11 applications.
+
+With `GDK_BACKEND=x11,wayland`, broker introspection succeeded on private
+session buses with X11 alone, Wayland alone and both available. After restoring
+the live display, `dsreg --status` found the PRT cached four days earlier.
+No token request or sign-in was needed for these checks.
+
+Separately, PAM unlocked the keyring at login, but the first Secret Service
+request 50 minutes later started a new daemon and prompted for a password.
+Hyprland starts `graphical-session-pre.target` without running the XDG
+autostart entry that completes PAM's `--login` initialization. Home Manager's
+`services.gnome-keyring` runs `--start --foreground --components=secrets`
+at that target. To check a fresh login, wait several minutes before launching
+Edge or Teams and check the collection's `Locked` property above.
+
 ### Blank sign-in form on AMD z14 (2026-11-10)
 
 After a flake update moved the broker's WebKitGTK from 2.54.1 to 2.54.2 (GLib
@@ -220,8 +242,8 @@ the crash but left the page blank. An independent WebKit test loaded the login
 form and scripts but failed to paint them, reporting a GBM buffer allocation
 error. Proxy checks successfully fetched the public login page and its scripts.
 
-On work desktops (originally NVIDIA only), the per-user D-Bus service description now launches
-only the broker with `GDK_BACKEND=x11`, `WEBKIT_DISABLE_DMABUF_RENDERER=1`,
+The original per-user D-Bus service description launched only the broker
+with `GDK_BACKEND=x11`, `WEBKIT_DISABLE_DMABUF_RENDERER=1`,
 `WEBKIT_DISABLE_COMPOSITING_MODE=1` and `LIBGL_ALWAYS_SOFTWARE=1`. This uses
 software rendering for the authentication window; Edge and Teams retain their
 normal rendering settings. See [WebKit bug 280210](https://bugs.webkit.org/show_bug.cgi?id=280210).
