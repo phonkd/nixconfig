@@ -11,12 +11,10 @@ Reconnect also exposed a null-settings capability probe in codec_select_config.
 Use an empty dictionary there, and avoid an old asynchronously destroyed SPA
 device clearing the replacement device's settings.
 
-Also request missing auto-connect profiles once per new connection. When E
-reconnected over LE only, its LE microphone alone satisfied the "one direction
-connected" check, so the device was marked connected before the reconnect timer
-ran and A2DP was never requested; AAC and aptX Adaptive need that classic link.
-A profile lost later in the same connection is not retried, so a multipoint
-headset that moved to another host is not pulled back.
+When auto-connect explicitly requests both audio transports, complete the
+pair once per BlueZ connection. BAP endpoints may not exist until LE connects,
+and an LE microphone alone can satisfy the direction check before A2DP starts.
+Leave later multipoint handoffs alone.
 
 Local patch: remove when upstream provides equivalent context/preset control,
 settings lifetime/null-probe handling and auto-connect retry.
@@ -103,27 +101,64 @@ settings lifetime/null-probe handling and auto-connect retry.
  		spa_hook_remove(&this->bt_dev_listener);
  	}
  
+--- a/spa/plugins/bluez5/defs.h
++++ b/spa/plugins/bluez5/defs.h
+@@ -560,6 +560,7 @@
+ 	uint32_t connected_profiles;
+ 	uint32_t reconnect_profiles;
+ 	int reconnect_state;
++	bool audio_bearers_checked;
+ 	struct spa_source timer;
+ 	struct spa_list remote_endpoint_list;
+ 	struct spa_list transport_list;
 --- a/spa/plugins/bluez5/bluez5-dbus.c
 +++ b/spa/plugins/bluez5/bluez5-dbus.c
-@@ -2389,8 +2389,21 @@ int spa_bt_device_check_profiles(struct spa_bt_device *device, bool force)
- 		device_stop_timer(device);
- 		device_connected(monitor, device, BT_DEVICE_DISCONNECTED);
- 	} else if (force || ((direction_connected || all_connected) && set_connected && connected_profiles)) {
-+		/* One satisfied direction (e.g. an LE Audio microphone) marks the device
-+		 * connected before the reconnect timer runs, so auto-connect profiles
-+		 * such as A2DP are never requested. Try them once per new connection;
-+		 * a profile dropped later in the same connection is left alone, so a
-+		 * multipoint headset that moved to another host is not pulled back.
-+		 */
-+		bool retry = !all_connected &&
-+			device->reconnect_state != BT_DEVICE_RECONNECT_STOP;
+@@ -2345,3 +2345,33 @@
++static void connect_audio_bearers(struct spa_bt_device *device)
++{
++	struct spa_bt_monitor *monitor = device->monitor;
++	uint32_t wanted = device->reconnect_profiles;
++	bool classic = device->connected_profiles & SPA_BT_PROFILE_A2DP_SINK;
++	bool le = device->connected_profiles & SPA_BT_PROFILE_BAP_DUPLEX;
++	spa_autoptr(DBusMessage) m = NULL;
 +
- 		device_stop_timer(device);
- 		device_connected(monitor, device, BT_DEVICE_CONNECTED);
++	if (device->audio_bearers_checked || (!classic && !le) ||
++			!(wanted & SPA_BT_PROFILE_A2DP_SINK) ||
++			!(wanted & SPA_BT_PROFILE_BAP_DUPLEX) ||
++			!device->paired || !device->trusted || device->blocked)
++		return;
 +
-+		if (retry && device->paired && device->trusted && !device->blocked &&
-+				device->reconnect_profiles != 0)
-+			reconnect_device_profiles(device);
- 	} else {
- 		/* The initial reconnect event has not been triggered,
- 		 * the connecting is triggered by bluez. */
++	device->audio_bearers_checked = true;
++	if (!classic) {
++		device_try_connect_profile(device, SPA_BT_UUID_A2DP_SINK);
++	} else if (!le) {
++		/* BAP PACs are discovered over LE. ConnectProfile with a PAC
++		 * characteristic UUID cannot establish the underlying link. */
++		m = dbus_message_new_method_call(BLUEZ_SERVICE, device->path,
++				"org.bluez.Bearer.LE1", "Connect");
++		if (!m)
++			return;
++		dbus_message_set_no_reply(m, TRUE);
++		if (!dbus_connection_send(monitor->conn, m, NULL))
++			spa_log_warn(monitor->log, "failed to request LE on %s", device->path);
++	}
++}
++
+ int spa_bt_device_check_profiles(struct spa_bt_device *device, bool force)
+ {
+ 	struct spa_bt_monitor *monitor = device->monitor;
+@@ -2360,6 +2390,8 @@
+ 	bool all_connected;
+ 	size_t i;
+ 
++	connect_audio_bearers(device);
++
+ 	if (connected_profiles & SPA_BT_PROFILE_HEADSET_HEAD_UNIT)
+ 		connected_profiles |= SPA_BT_PROFILE_HEADSET_HEAD_UNIT;
+ 	if (connected_profiles & SPA_BT_PROFILE_HEADSET_AUDIO_GATEWAY)
+@@ -2415,4 +2447,5 @@
+ 		/* Stop works on disconnect */
+ 		struct spa_bt_codec_switch *sw;
++		device->audio_bearers_checked = false;
+ 		spa_list_consume(sw, &device->codec_switch_list, link)
+ 			codec_switch_destroy(sw);

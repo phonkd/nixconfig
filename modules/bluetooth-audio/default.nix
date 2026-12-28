@@ -20,7 +20,7 @@
       unstableAudio = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system};
 
       # E requires gaming context for working LE Audio duplex; the patch also
-      # retries auto-connect profiles (A2DP) after LE-only reconnects. Shared
+      # connects the missing audio bearer after Classic or LE reconnects. Shared
       # with WirePlumber's SPA loader below.
       pipewireLeAudio = unstableAudio.pipewire.overrideAttrs (old: {
         patches = (old.patches or [ ]) ++ [ ../../patches/pipewire-bap-context.patch ];
