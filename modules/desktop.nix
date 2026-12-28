@@ -99,7 +99,6 @@
     }:
     let
       unstable = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system};
-      forgejo = inputs.nixpkgs-forgejo.legacyPackages.${pkgs.stdenv.hostPlatform.system}.forgejo;
       # GUI Ghidra from rea-flake's nixpkgs, so it matches the 12.1.x that REA uses.
       ghidra = inputs.rea-flake.inputs.nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system}.ghidra;
       # Android/APK decompilation bridge for REA; the exact release REA audits.
@@ -126,14 +125,6 @@
         };
       };
       programs.claude-code.enableMcpIntegration = true;
-
-      xdg.desktopEntries.forgejo = {
-        name = "Forgejo";
-        comment = "Browse repositories, Actions and releases on phonkd git";
-        exec = "${pkgs.xdg-utils}/bin/xdg-open https://git.home.phonkd.net/";
-        icon = "${forgejo.data}/public/assets/img/logo.svg";
-        categories = [ "Development" ];
-      };
 
       services.easyeffects.enable = true;
       home.packages = with pkgs; [
