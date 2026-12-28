@@ -2446,16 +2446,16 @@
     "underplay": {
       "flake": false,
       "locked": {
-        "lastModified": 1798474785,
-        "narHash": "sha256-jN1VQN18e8w5/EfjgY+0w2/8hFIr5t+r6mssW3fL9ck=",
-        "ref": "refs/tags/v0.3.16",
-        "rev": "734f0410d897ade3a44f1cfbad04164c354f40cd",
-        "revCount": 26,
+        "lastModified": 1798481420,
+        "narHash": "sha256-7N1a1JxcVZQ4JzVQK5duv3NUqVw9GQtSNAGR69v8fRE=",
+        "ref": "refs/tags/v0.3.17",
+        "rev": "8ce3a0ed0c0256c39c5eedc1af0bf19883eb1bb6",
+        "revCount": 27,
         "type": "git",
         "url": "https://git.home.phonkd.net/phonkd/underplay.git"
       },
       "original": {
-        "ref": "refs/tags/v0.3.16",
+        "ref": "refs/tags/v0.3.17",
         "type": "git",
         "url": "https://git.home.phonkd.net/phonkd/underplay.git"
       }
