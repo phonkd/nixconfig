@@ -38,7 +38,7 @@ counted as 1,000 ms replayed. Production still contained only the original
 - [x] Reproduce a missing search result while the picker is open. Refresh
   interactive choices once, requiring the exact provider IDs. Keep the
   original ranks, queue order and revision. Test with disposable data.
-- [ ] Update the Playah pin, verify a fresh VM backup and deploy while idle.
+- [x] Update the Playah pin, verify a fresh VM backup and deploy while idle.
   Check the installed CLI and VM using silent audio on an isolated account.
 
 Playah `5a6b60b` (0.21.1) keeps schema 16. After evicting the displayed
@@ -47,3 +47,16 @@ recovered the chosen provider ID even when two identically labelled songs
 swapped places. A missing version cancelled the whole edit. YouTube sign-in
 requests have their own error and an official link for explicit selections.
 The pre-deployment backup restored with all 16,007 rows and both sequences.
+
+`deploy 206` confirmed `c28bf64` on 2026-12-28. The desktop CLI and VM
+use the same binary. PostgreSQL stayed up and the production data-only
+dump was identical before and after the upgrade. Autoplay remained off.
+
+On a disposable VM database, the desktop picker showed ten live results.
+Restarting the test API while the picker was open invalidated the IDs.
+The client recovered the exact song, played registered silence through
+mpv's null output and recorded its original rank (3). There were no saves
+or queue entries. A simulated sign-in request returned the official link
+without leaking diagnostics or creating a listen. The test database was
+removed. A separate metadata check on the VM encountered a real YouTube
+sign-in request; audio availability for that recording remains unverified.
