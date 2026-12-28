@@ -1559,6 +1559,22 @@
     },
     "nixpkgs_12": {
       "locked": {
+        "lastModified": 1791956154,
+        "narHash": "sha256-jBYGPi4udQ9uo4KQp9m2J0546nJVQitG15gvZSaVVAs=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "55bfb4d7437bd4e09ab7cba58a43bd68eb310044",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nixpkgs_13": {
+      "locked": {
         "lastModified": 1792116957,
         "narHash": "sha256-EjZqHKObBfIOeHZnMRVV87HB3pPq/WBkmRJWyFxmZu8=",
         "owner": "NixOS",
@@ -1573,7 +1589,7 @@
         "type": "github"
       }
     },
-    "nixpkgs_13": {
+    "nixpkgs_14": {
       "locked": {
         "lastModified": 1744536153,
         "narHash": "sha256-awS2zRgF4uTwrOKwwiJcByDzDOdo3Q1rPZbiHQg/N38=",
@@ -1866,6 +1882,24 @@
         "type": "github"
       }
     },
+    "rea-icaclient": {
+      "inputs": {
+        "nixpkgs": "nixpkgs_12"
+      },
+      "locked": {
+        "lastModified": 1798449517,
+        "narHash": "sha256-m8V8jYO9ll6EHXC09gS0KKZpxxvvLdheA1qRrArP8RM=",
+        "ref": "refs/heads/main",
+        "rev": "92c9b98b9ac699585f4b92d96330cbcf006751c8",
+        "revCount": 4,
+        "type": "git",
+        "url": "https://git.home.phonkd.net/phonkd/rea-icaclient.git"
+      },
+      "original": {
+        "type": "git",
+        "url": "https://git.home.phonkd.net/phonkd/rea-icaclient.git"
+      }
+    },
     "root": {
       "inputs": {
         "apkmirror": "apkmirror",
@@ -1898,6 +1932,7 @@
         "nixpkgs-immich": "nixpkgs-immich",
         "nixpkgs-unstable": "nixpkgs-unstable",
         "rea-flake": "rea-flake",
+        "rea-icaclient": "rea-icaclient",
         "screenening": "screenening",
         "simple-nixos-mailserver": "simple-nixos-mailserver",
         "slop-trove": "slop-trove",
@@ -1911,7 +1946,7 @@
     },
     "rust-overlay": {
       "inputs": {
-        "nixpkgs": "nixpkgs_13"
+        "nixpkgs": "nixpkgs_14"
       },
       "locked": {
         "lastModified": 1769742225,
@@ -2013,7 +2048,7 @@
     },
     "sops-nix": {
       "inputs": {
-        "nixpkgs": "nixpkgs_12"
+        "nixpkgs": "nixpkgs_13"
       },
       "locked": {
         "lastModified": 1796436265,

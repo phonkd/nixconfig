@@ -177,6 +177,15 @@ let
     ]
     ++ hmNixosBase
     ++ [ inputs.nix-flatpak.nixosModules.nix-flatpak ]
+    ++ lib.optionals (lib.elem name [ "z14" "blac" ]) [
+      inputs.rea-icaclient.nixosModules.default
+      {
+        programs.ica-lite = {
+          enable = true;
+          package = inputs.rea-icaclient.packages.${entry.platform}.default;
+        };
+      }
+    ]
     ++ alwaysImport
     ++ (extraOf entry);
 
