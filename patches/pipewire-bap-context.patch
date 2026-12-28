@@ -113,50 +113,70 @@ settings lifetime/null-probe handling and auto-connect retry.
  	struct spa_list transport_list;
 --- a/spa/plugins/bluez5/bluez5-dbus.c
 +++ b/spa/plugins/bluez5/bluez5-dbus.c
-@@ -2345,3 +2345,33 @@
-+static void connect_audio_bearers(struct spa_bt_device *device)
+@@ -2263,3 +2263,34 @@
++static bool needs_audio_bearer(struct spa_bt_device *device)
 +{
-+	struct spa_bt_monitor *monitor = device->monitor;
 +	uint32_t wanted = device->reconnect_profiles;
 +	bool classic = device->connected_profiles & SPA_BT_PROFILE_A2DP_SINK;
 +	bool le = device->connected_profiles & SPA_BT_PROFILE_BAP_DUPLEX;
++
++	return classic != le &&
++		(wanted & SPA_BT_PROFILE_A2DP_SINK) && (wanted & SPA_BT_PROFILE_BAP_DUPLEX) &&
++		device->paired && device->trusted && !device->blocked;
++}
++
++static void connect_audio_bearer(struct spa_bt_device *device)
++{
++	struct spa_bt_monitor *monitor = device->monitor;
 +	spa_autoptr(DBusMessage) m = NULL;
 +
-+	if (device->audio_bearers_checked || (!classic && !le) ||
-+			!(wanted & SPA_BT_PROFILE_A2DP_SINK) ||
-+			!(wanted & SPA_BT_PROFILE_BAP_DUPLEX) ||
-+			!device->paired || !device->trusted || device->blocked)
-+		return;
-+
 +	device->audio_bearers_checked = true;
-+	if (!classic) {
++	if (!(device->connected_profiles & SPA_BT_PROFILE_A2DP_SINK)) {
 +		device_try_connect_profile(device, SPA_BT_UUID_A2DP_SINK);
-+	} else if (!le) {
++	} else {
 +		/* BAP PACs are discovered over LE. ConnectProfile with a PAC
 +		 * characteristic UUID cannot establish the underlying link. */
 +		m = dbus_message_new_method_call(BLUEZ_SERVICE, device->path,
 +				"org.bluez.Bearer.LE1", "Connect");
 +		if (!m)
 +			return;
-+		dbus_message_set_no_reply(m, TRUE);
 +		if (!dbus_connection_send(monitor->conn, m, NULL))
 +			spa_log_warn(monitor->log, "failed to request LE on %s", device->path);
 +	}
 +}
 +
- int spa_bt_device_check_profiles(struct spa_bt_device *device, bool force)
+ static void device_timer_event(struct spa_source *source)
  {
- 	struct spa_bt_monitor *monitor = device->monitor;
-@@ -2360,6 +2390,8 @@
- 	bool all_connected;
- 	size_t i;
- 
-+	connect_audio_bearers(device);
-+
- 	if (connected_profiles & SPA_BT_PROFILE_HEADSET_HEAD_UNIT)
- 		connected_profiles |= SPA_BT_PROFILE_HEADSET_HEAD_UNIT;
- 	if (connected_profiles & SPA_BT_PROFILE_HEADSET_AUDIO_GATEWAY)
-@@ -2415,4 +2447,5 @@
+ 	struct spa_bt_device *device = source->data;
+@@ -2274,6 +2305,11 @@
+ 	device_stop_timer(device);
+ 	if (BT_DEVICE_RECONNECT_STOP != device->reconnect_state) {
+ 		device->reconnect_state = BT_DEVICE_RECONNECT_STOP;
++		if (!device->audio_bearers_checked && needs_audio_bearer(device)) {
++			connect_audio_bearer(device);
++			device_start_timer(device);
++			return;
++		}
+ 		if (device->paired
+ 			&& device->trusted
+ 			&& !device->blocked
+@@ -2388,6 +2424,15 @@
+ 	} else if (connected_profiles == 0) {
+ 		device_stop_timer(device);
+ 		device_connected(monitor, device, BT_DEVICE_DISCONNECTED);
++	} else if (!device->connected && needs_audio_bearer(device)) {
++		/* Starting an LC3 stream can prevent Classic paging. Let BlueZ
++		 * settle, request the other bearer, then publish on timeout even
++		 * if the peer only accepts one. Never extend an active timer. */
++		device->reconnect_state = device->audio_bearers_checked ?
++			BT_DEVICE_RECONNECT_STOP : BT_DEVICE_RECONNECT_PROFILE;
++		if (!device->timer.data)
++			device_start_timer(device);
+ 	} else if (force || ((direction_connected || all_connected) && set_connected && connected_profiles)) {
++		device->audio_bearers_checked = true;
+ 		device_stop_timer(device);
+ 		device_connected(monitor, device, BT_DEVICE_CONNECTED);
+@@ -2415,4 +2460,5 @@
  		/* Stop works on disconnect */
  		struct spa_bt_codec_switch *sw;
 +		device->audio_bearers_checked = false;
