@@ -155,6 +155,7 @@
         self.nixosModules."201-mono"
         self.nixosModules."homelab-dns"
         self.nixosModules.homelab-model-router
+        self.nixosModules.soundport-proxy
       ];
   };
 
@@ -231,6 +232,7 @@
       [
         self.nixosModules.oldblac-vm
         self.nixosModules."206-dev"
+        self.nixosModules.soundport-server
       ];
   };
 

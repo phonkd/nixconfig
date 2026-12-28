@@ -13,6 +13,7 @@
     rea-flake.url = "github:Fractal-Tess/rea-flake";
     rea-icaclient.url = "git+https://git.home.phonkd.net/phonkd/rea-icaclient.git";
     playah.url = "git+https://git.home.phonkd.net/phonkd/playah.git";
+    soundport.url = "git+ssh://git@git.home.phonkd.net:2222/phonkd/soundport.git";
     nixpkgs-fork.url = "github:phonkd/nixpkgs/master";
     # Headscale 0.29.8 fixes per-peer capability reporting for Tailscale 1.106,
     # scoped to observability; older versions break handshakes with 1.104 peers.

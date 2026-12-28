@@ -27,6 +27,7 @@
   },
   "hosts": {
     "home-lan": "192.168.3.0/24", // 201's subnet route
+    "dev-vm": "100.64.0.21", // 206-dev
   },
 
   // Since 0.29 `*` means tailnet addresses only; LAN and internet are explicit.
@@ -39,6 +40,8 @@
     {"action": "accept", "src": ["tag:homelab", "tag:agent"], "dst": ["tag:obs:3100,9009"]},
     // grafana.phonkd.net (apps/orphans.nix).
     {"action": "accept", "src": ["tag:gateway"], "dst": ["tag:obs:3000"]},
+    // Keep the Soundport proxy hop on WireGuard, including OAuth callbacks.
+    {"action": "accept", "src": ["tag:gateway"], "dst": ["dev-vm:8790"]},
     // Build offload over Tailscale SSH (types/server/builder.nix).
     {"action": "accept", "src": ["tag:homelab"], "dst": ["tag:builder:22"]},
     // Builds fetch blobs.home.phonkd.net (bluetooth-audio/_aptx-adaptive.nix).
@@ -69,12 +72,12 @@
     {
       "src": "autogroup:member",
       "accept": ["tag:gateway:443", "tag:gateway:53"],
-      "deny": ["tag:gateway:22", "tag:server:22", "tag:obs:3000", "tag:obs:3100", "192.168.3.201:443"],
+      "deny": ["tag:gateway:22", "tag:server:22", "tag:obs:3000", "tag:obs:3100", "192.168.3.201:443", "dev-vm:8790"],
     },
     {
       "src": "tag:agent",
       "accept": ["tag:obs:3100", "tag:obs:9009"],
-      "deny": ["tag:server:22", "tag:trusted:22", "tag:gateway:443", "tag:obs:3000"],
+      "deny": ["tag:server:22", "tag:trusted:22", "tag:gateway:443", "tag:obs:3000", "dev-vm:8790"],
     },
     {
       "src": "tag:homelab",
@@ -82,7 +85,7 @@
       "deny": ["tag:obs:22", "tag:gateway:22", "tag:trusted:22", "tag:obs:3000"],
     },
     {"src": "tag:builder", "accept": ["tag:gateway:443", "tag:gateway:53"]},
-    {"src": "tag:gateway", "accept": ["tag:obs:3000"]},
+    {"src": "tag:gateway", "accept": ["tag:obs:3000", "dev-vm:8790"], "deny": ["dev-vm:8080", "dev-vm:22"]},
   ],
   "sshTests": [
     {"src": "tag:trusted", "dst": ["tag:server"], "accept": ["phonkd", "root"]},

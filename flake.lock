@@ -1646,6 +1646,22 @@
     },
     "nixpkgs_15": {
       "locked": {
+        "lastModified": 1797333387,
+        "narHash": "sha256-9v7b6pvlx1WyNgmmyRbquy/NZUev21epOQBK3x6jFUM=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "0e38b80e89954d74990f056730ca713b6d95cdd6",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "0e38b80e89954d74990f056730ca713b6d95cdd6",
+        "type": "github"
+      }
+    },
+    "nixpkgs_16": {
+      "locked": {
         "lastModified": 1744536153,
         "narHash": "sha256-awS2zRgF4uTwrOKwwiJcByDzDOdo3Q1rPZbiHQg/N38=",
         "owner": "NixOS",
@@ -2014,6 +2030,7 @@
         "simple-nixos-mailserver": "simple-nixos-mailserver",
         "slop-trove": "slop-trove",
         "sops-nix": "sops-nix",
+        "soundport": "soundport",
         "try-rs": "try-rs",
         "underplay": "underplay",
         "vicinae-extensions": "vicinae-extensions",
@@ -2024,7 +2041,7 @@
     },
     "rust-overlay": {
       "inputs": {
-        "nixpkgs": "nixpkgs_15"
+        "nixpkgs": "nixpkgs_16"
       },
       "locked": {
         "lastModified": 1769742225,
@@ -2140,6 +2157,24 @@
         "owner": "Mic92",
         "repo": "sops-nix",
         "type": "github"
+      }
+    },
+    "soundport": {
+      "inputs": {
+        "nixpkgs": "nixpkgs_15"
+      },
+      "locked": {
+        "lastModified": 1798468737,
+        "narHash": "sha256-e2f5SbCpdEikaGuzMHVGX9tas4mFyDvZ8CVIskwB0lU=",
+        "ref": "refs/heads/main",
+        "rev": "555e825085eeb15f95d5f2e710c0d07339067952",
+        "revCount": 1,
+        "type": "git",
+        "url": "ssh://git@git.home.phonkd.net:2222/phonkd/soundport.git"
+      },
+      "original": {
+        "type": "git",
+        "url": "ssh://git@git.home.phonkd.net:2222/phonkd/soundport.git"
       }
     },
     "systems": {
