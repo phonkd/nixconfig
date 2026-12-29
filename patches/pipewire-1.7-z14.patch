@@ -1,0 +1,169 @@
+--- a/spa/plugins/audioconvert/audioadapter.c
++++ b/spa/plugins/audioconvert/audioadapter.c
+@@ -83,7 +83,10 @@
+ #define IDX_Latency		4
+ #define IDX_ProcessLatency	5
+ #define IDX_Tag			6
+-#define N_NODE_PARAMS		7
++/* WirePlumber 0.5 still queries node formats (removed in aaddf99ab). */
++#define IDX_EnumFormat		7
++#define IDX_Format		8
++#define N_NODE_PARAMS		9
+ 	struct spa_param_info params[N_NODE_PARAMS];
+ 	uint32_t convert_params_flags[N_NODE_PARAMS];
+ 	uint32_t follower_params_flags[N_NODE_PARAMS];
+@@ -278,6 +281,8 @@
+ 		res = follower_enum_params(this,
+ 				id, IDX_ProcessLatency, &result, filter, &b.b);
+ 		break;
++	case SPA_PARAM_EnumFormat:
++	case SPA_PARAM_Format:
+ 	case SPA_PARAM_Latency:
+ 	case SPA_PARAM_Tag:
+ 		res = node_port_enum_params_sync(this, this->follower,
+@@ -1566,7 +1571,14 @@
+ 
+ 			this->info.change_mask |= SPA_NODE_CHANGE_MASK_PARAMS;
+ 			this->follower_params_flags[idx] = info->params[i].flags;
+-			if (idx != IDX_PortConfig && idx != IDX_EnumPortConfig)
++			if (idx == IDX_PortConfig || idx == IDX_EnumPortConfig) {
++				struct spa_param_info *compat = &this->params[
++					idx == IDX_PortConfig ? IDX_Format : IDX_EnumFormat];
++				compat->flags = (compat->flags & SPA_PARAM_INFO_SERIAL) |
++					(info->params[i].flags & SPA_PARAM_INFO_READ);
++				if (!this->add_listener)
++					compat->user++;
++			} else
+ 				this->params[idx].flags =
+ 					(this->params[idx].flags & SPA_PARAM_INFO_SERIAL) |
+ 					(info->params[i].flags & SPA_PARAM_INFO_READWRITE);
+@@ -2374,6 +2386,8 @@
+ 	this->params[IDX_PortConfig] = SPA_PARAM_INFO(SPA_PARAM_PortConfig, SPA_PARAM_INFO_READWRITE);
+ 	this->params[IDX_Latency] = SPA_PARAM_INFO(SPA_PARAM_Latency, SPA_PARAM_INFO_READWRITE);
+ 	this->params[IDX_ProcessLatency] = SPA_PARAM_INFO(SPA_PARAM_ProcessLatency, SPA_PARAM_INFO_READWRITE);
++	this->params[IDX_EnumFormat] = SPA_PARAM_INFO(SPA_PARAM_EnumFormat, 0);
++	this->params[IDX_Format] = SPA_PARAM_INFO(SPA_PARAM_Format, 0);
+ 	this->params[IDX_Tag] = SPA_PARAM_INFO(SPA_PARAM_Tag, SPA_PARAM_INFO_READWRITE);
+ 	this->info.params = this->params;
+ 	this->info.n_params = N_NODE_PARAMS;
+--- a/spa/plugins/bluez5/defs.h
++++ b/spa/plugins/bluez5/defs.h
+@@ -566,6 +566,8 @@
+ 	uint32_t reconnect_profiles;
+ 	int reconnect_state;
+ 	bool audio_bearers_checked;
++	bool audio_discovery;
++	bool audio_retried;
+ 	struct spa_source timer;
+ 	struct spa_list remote_endpoint_list;
+ 	struct spa_list transport_list;
+--- a/spa/plugins/bluez5/bluez5-dbus.c
++++ b/spa/plugins/bluez5/bluez5-dbus.c
+@@ -2472,6 +2472,36 @@
+ 		device->paired && device->trusted && !device->blocked;
+ }
+ 
++/* E may need a fresh LE advertisement before Bearer.LE1.Connect.
++ * Scope discovery to our BlueZ client and the existing reconnect timer. */
++static void audio_discovery(struct spa_bt_device *device, bool start)
++{
++	DBusConnection *conn = device->monitor->conn;
++	spa_autoptr(DBusMessage) filter = NULL, request = NULL;
++	DBusMessageIter args, dict;
++	const char *transport = "le";
++
++	if (device->audio_discovery == start || !device->adapter_path)
++		return;
++	filter = dbus_message_new_method_call(BLUEZ_SERVICE, device->adapter_path,
++			"org.bluez.Adapter1", "SetDiscoveryFilter");
++	request = dbus_message_new_method_call(BLUEZ_SERVICE, device->adapter_path,
++			"org.bluez.Adapter1", start ? "StartDiscovery" : "StopDiscovery");
++	if (!filter || !request)
++		return;
++	dbus_message_iter_init_append(filter, &args);
++	dbus_message_iter_open_container(&args, DBUS_TYPE_ARRAY, "{sv}", &dict);
++	if (start)
++		append_basic_variant_dict_entry(&dict, "Transport", DBUS_TYPE_STRING, "s", &transport);
++	dbus_message_iter_close_container(&args, &dict);
++	if (start)
++		dbus_connection_send(conn, filter, NULL);
++	dbus_connection_send(conn, request, NULL);
++	if (!start)
++		dbus_connection_send(conn, filter, NULL);
++	device->audio_discovery = start;
++}
++
+ static void connect_audio_bearer(struct spa_bt_device *device)
+ {
+ 	struct spa_bt_monitor *monitor = device->monitor;
+@@ -2503,14 +2533,18 @@
+ 
+ 	spa_log_debug(monitor->log, "device %p: timeout %08x %08x",
+ 			device, device->profiles, device->connected_profiles);
++	if (needs_audio_bearer(device) && (!device->audio_bearers_checked ||
++	    (device->audio_discovery && !device->audio_retried))) {
++		/* A first request can time out while Classic finishes connecting. */
++		device->audio_retried = device->audio_bearers_checked;
++		device->reconnect_state = BT_DEVICE_RECONNECT_STOP;
++		connect_audio_bearer(device);
++		device_start_timer(device);
++		return;
++	}
+ 	device_stop_timer(device);
+ 	if (BT_DEVICE_RECONNECT_STOP != device->reconnect_state) {
+ 		device->reconnect_state = BT_DEVICE_RECONNECT_STOP;
+-		if (!device->audio_bearers_checked && needs_audio_bearer(device)) {
+-			connect_audio_bearer(device);
+-			device_start_timer(device);
+-			return;
+-		}
+ 		if (device->paired
+ 			&& device->trusted
+ 			&& !device->blocked
+@@ -2559,6 +2593,7 @@
+ 	struct spa_bt_monitor *monitor = device->monitor;
+ 	struct itimerspec ts;
+ 
++	audio_discovery(device, false);
+ 	if (device->timer.data == NULL)
+ 		return 0;
+ 
+@@ -2623,9 +2658,12 @@
+ 	if (has_codec_switch(device)) {
+ 		/* noop */
+ 	} else if (connected_profiles == 0) {
++		/* Device1.Connected can stay true across an audio reconnect. */
++		device->audio_bearers_checked = device->audio_retried = false;
+ 		device_stop_timer(device);
+ 		device_connected(monitor, device, BT_DEVICE_DISCONNECTED);
+-	} else if (!device->connected && needs_audio_bearer(device)) {
++	} else if ((!device->connected || !device->audio_bearers_checked) &&
++		   needs_audio_bearer(device)) {
+ 		/* Starting an LC3 stream can prevent Classic paging. Let BlueZ
+ 		 * settle, request the other bearer, then publish on timeout even
+ 		 * if the peer only accepts one. Never extend an active timer. */
+@@ -2633,8 +2671,14 @@
+ 			BT_DEVICE_RECONNECT_STOP : BT_DEVICE_RECONNECT_PROFILE;
+ 		if (!device->timer.data)
+ 			device_start_timer(device);
++		if (device->timer.data && !device->audio_bearers_checked &&
++		    (connected_profiles & SPA_BT_PROFILE_A2DP_SINK))
++			audio_discovery(device, true);
+ 	} else if (force || ((direction_connected || all_connected) && set_connected && connected_profiles)) {
+-		device->audio_bearers_checked = true;
++		/* HFP may arrive before either media transport. */
++		if ((connected_profiles & SPA_BT_PROFILE_A2DP_SINK) &&
++		    (connected_profiles & SPA_BT_PROFILE_BAP_DUPLEX))
++			device->audio_bearers_checked = true;
+ 		device_stop_timer(device);
+ 		device_connected(monitor, device, BT_DEVICE_CONNECTED);
+ 	} else {
+@@ -2660,7 +2704,7 @@
+ 	} else {
+ 		/* Stop works on disconnect */
+ 		struct spa_bt_codec_switch *sw;
+-		device->audio_bearers_checked = false;
++		device->audio_bearers_checked = device->audio_retried = false;
+ 		spa_list_consume(sw, &device->codec_switch_list, link)
+ 			codec_switch_destroy(sw);
+ 

@@ -75,10 +75,13 @@
         "1.7" = ../../patches/pipewire-settings-1.7.patch;
       };
       pipewireLeAudio = pipewireBase.overrideAttrs (old: {
-        patches = old.patches ++ [
-          ../../patches/pipewire-bap-context.patch
-          settingsPatches.${lib.versions.majorMinor pipewireBase.version}
-        ];
+        patches =
+          old.patches
+          ++ [
+            ../../patches/pipewire-bap-context.patch
+            settingsPatches.${lib.versions.majorMinor pipewireBase.version}
+          ]
+          ++ lib.optional isZ14 ../../patches/pipewire-1.7-z14.patch;
       });
 
       # Built against the PipeWire that loads it, whose aptX plugin it
