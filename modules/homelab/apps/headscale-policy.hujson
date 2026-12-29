@@ -42,6 +42,8 @@
     {"action": "accept", "src": ["tag:gateway"], "dst": ["tag:obs:3000"]},
     // Keep the Soundport proxy hop on WireGuard, including OAuth callbacks.
     {"action": "accept", "src": ["tag:gateway"], "dst": ["dev-vm:8790"]},
+    // Playah on 206 reaches Soundport through the gateway's HTTPS listener.
+    {"action": "accept", "src": ["dev-vm"], "proto": "tcp", "dst": ["tag:gateway:443"]},
     // Build offload over Tailscale SSH (types/server/builder.nix).
     {"action": "accept", "src": ["tag:homelab"], "dst": ["tag:builder:22"]},
     // Builds fetch blobs.home.phonkd.net (bluetooth-audio/_aptx-adaptive.nix).
@@ -85,6 +87,11 @@
       "deny": ["tag:obs:22", "tag:gateway:22", "tag:trusted:22", "tag:obs:3000"],
     },
     {"src": "tag:builder", "accept": ["tag:gateway:443", "tag:gateway:53"]},
+    {
+      "src": "dev-vm",
+      "accept": ["tag:gateway:443"],
+      "deny": ["tag:gateway:53", "tag:gateway:22", "tag:gateway:80", "tag:gateway:8080"],
+    },
     {"src": "tag:gateway", "accept": ["tag:obs:3000", "dev-vm:8790"], "deny": ["dev-vm:8080", "dev-vm:22"]},
   ],
   "sshTests": [

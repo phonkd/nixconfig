@@ -1849,11 +1849,11 @@
         "nixpkgs": "nixpkgs_11"
       },
       "locked": {
-        "lastModified": 1798464915,
-        "narHash": "sha256-qxJms9Z6U3oGjWWc3H/w6vYTzlIuq0A7FHojoGdr/v8=",
+        "lastModified": 1798549114,
+        "narHash": "sha256-Mc4UeM7GLBf3B+RQP8pYZc1spVLCYf2dRaq2BHynGr4=",
         "ref": "refs/heads/main",
-        "rev": "5a6b60b4dae986e970a37af998e36457da50dbbb",
-        "revCount": 12,
+        "rev": "10dd8fe60589e2bec6d633b518f53ffd24eea451",
+        "revCount": 14,
         "type": "git",
         "url": "https://git.home.phonkd.net/phonkd/playah.git"
       },

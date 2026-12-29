@@ -42,6 +42,10 @@ in
           listenAddress = playahAddress;
           youtubeMusic.enable = true;
         };
+        # Use Soundport's HTTPS origin via Traefik without opening mesh DNS to 206.
+        networking.hosts."100.64.0.5" = [ "soundport.home.phonkd.net" ];
+        # Only the file path goes into the unit. The listener key stays on 206.
+        systemd.services.playah.environment.PLAYAH_SOUNDPORT_FILE = "/var/lib/playah/soundport.json";
         services.postgresql = {
           settings.listen_addresses = lib.mkForce "";
           # Match the original library's collation at cluster creation.
