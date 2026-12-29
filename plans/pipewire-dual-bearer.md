@@ -50,7 +50,8 @@ duplex and closing the microphone restored aptX after four seconds.
 - [x] Set the tested WirePlumber defaults on z14, leaving blac's policy alone.
 - [x] Build BlueZ, PipeWire, WirePlumber and the matching aptX plugin.
   All four outputs built on 205-builder and were copied to z14.
-- [ ] Activate with the local z14 switch and check endpoint registration
+- [ ] The master snapshots in `z14-bluetooth-master.md` supersede the
+  backports. Activate with the local z14 switch and check endpoint registration
   after the next resume. Look for both BAPSink/lc3 and BAPSource/lc3 in
   `journalctl -b -u bluetooth` following controller initialization. Verify
   that E's default input is `bluez_input.E4:58:BC:BE:26:6A`, then open and

@@ -9,6 +9,7 @@
 # blobs.home.phonkd.net is a tailnet-only Garage bucket (s3-garage.nix), so
 # 205-builder fetches it by fixed hash.
 {
+  lib,
   rustPlatform,
   fetchFromForgejo,
   fetchurl,
@@ -16,6 +17,8 @@
   pipewire,
 }:
 let
+  # PipeWire's private Bluetooth codec interface changed layout in 1.7.
+  abi17 = lib.versions.majorMinor pipewire.version == "1.7";
   vendorEncoder = fetchurl {
     # OnePlus 15 CPH2747 16.0.2.401(EX01) dsp.img, adsp/; its sections match
     # upstream's known-good build identity (spec/table-extraction.md §1).
@@ -23,18 +26,28 @@ let
     hash = "sha256-GsiBVxzR200lYRPURIMEAW3nP+3rwFmCSxsu0JWZ8Mk=";
   };
 in
+assert lib.assertMsg (abi17 || lib.versions.majorMinor pipewire.version == "1.6")
+  "Check SPA_VERSION_BLUEZ5_CODEC_MEDIA and update the aptX Adaptive bindings for PipeWire ${pipewire.version}";
 rustPlatform.buildRustPackage {
   pname = "spa-codec-aptx-adaptive";
-  version = "0-unstable-2026-10-15";
+  version = if abi17 then "0-unstable-2026-12-29" else "0-unstable-2026-10-15";
 
-  # The original theacrat/aptx-linux archive disappeared. This snapshot
-  # preserves the exact Git commit and unpacked source hash.
+  # The original archive disappeared. The mirror's pipewire-abi17 branch
+  # also marks the alternate HQ/LL mode as an endpoint companion.
   src = fetchFromForgejo {
     domain = "git.home.phonkd.net";
     owner = "phonkd";
     repo = "aptx-linux";
-    rev = "a30bbd8120f716312c082098a800e64a78e5fd87";
-    hash = "sha256-HttlN/9TJgdz4tZYqqHMrx+WNFlhet5uLSuKY8/Emd4=";
+    rev =
+      if abi17 then
+        "324f9294a0a56e074b4afe2ca4258be02bd7e804"
+      else
+        "a30bbd8120f716312c082098a800e64a78e5fd87";
+    hash =
+      if abi17 then
+        "sha256-mJxtUb+BeRHqJ6zRz1CqB8hTUueI8QkJf+jllU34O9w="
+      else
+        "sha256-HttlN/9TJgdz4tZYqqHMrx+WNFlhet5uLSuKY8/Emd4=";
   };
 
   cargoHash = "sha256-J281BMJ87PlnDZuDzSdYMfONPXNEBsQkdwtIAsmEH4M=";
@@ -57,6 +70,10 @@ rustPlatform.buildRustPackage {
   cargoTestFlags = [
     "-p"
     "aptx-adaptive"
+  ]
+  ++ lib.optionals abi17 [
+    "-p"
+    "spa-codec-aptx-adaptive"
   ];
 
   # Upstream's `aptx` slot: replace PipeWire's aptX codec plugin by putting

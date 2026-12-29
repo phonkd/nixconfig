@@ -1,0 +1,11 @@
+Only clear settings owned by this instance; its replacement may be active.
+--- a/spa/plugins/bluez5/bluez5-device.c
++++ b/spa/plugins/bluez5/bluez5-device.c
+@@ -3314,5 +3314,6 @@
+ 	free(this->supported_codecs);
+ 	if (this->bt_dev) {
+-		this->bt_dev->settings = NULL;
++		if (this->bt_dev->settings == &this->setting_dict)
++			this->bt_dev->settings = NULL;
+ 		spa_hook_remove(&this->bt_dev_listener);
+ 	}

@@ -1,6 +1,6 @@
 Allow an opt-in BAP streaming context and its explicit duplex preset.
 
-PipeWire 1.6.9 selects conversational context and prefers 16/32 kHz in duplex.
+PipeWire selects conversational context and prefers 16/32 kHz in duplex.
 Bose E was silent in conversational context but delivered simultaneous 48 kHz
 playback and microphone audio with gaming context (0x0008), 10 ms frames and
 48_4_1 QoS. Add bluez5.bap.context, leaving zero/unset behavior unchanged.
@@ -8,8 +8,7 @@ The context is still masked against the remote endpoint's available contexts.
 An unsupported explicit preset still follows the normal selection fallback.
 
 Reconnect also exposed a null-settings capability probe in codec_select_config.
-Use an empty dictionary there, and avoid an old asynchronously destroyed SPA
-device clearing the replacement device's settings.
+Use an empty dictionary there. Settings lifetime is patched separately.
 
 When auto-connect explicitly requests both audio transports, complete the
 pair once per BlueZ connection. BAP endpoints may not exist until LE connects,
@@ -87,19 +86,6 @@ settings lifetime/null-probe handling and auto-connect retry.
 +		settings = &empty_settings;
  
  	parse_settings(&d->settings, settings, &debug_ctx);
- 
---- a/spa/plugins/bluez5/bluez5-device.c
-+++ b/spa/plugins/bluez5/bluez5-device.c
-@@ -3291,7 +3291,9 @@
- 
- 	free(this->supported_codecs);
- 	if (this->bt_dev) {
--		this->bt_dev->settings = NULL;
-+		/* An asynchronously replaced device may already own newer settings. */
-+		if (this->bt_dev->settings == &this->setting_dict)
-+			this->bt_dev->settings = NULL;
- 		spa_hook_remove(&this->bt_dev_listener);
- 	}
  
 --- a/spa/plugins/bluez5/defs.h
 +++ b/spa/plugins/bluez5/defs.h

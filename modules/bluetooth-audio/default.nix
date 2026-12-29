@@ -20,33 +20,65 @@
       unstableAudio = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system};
       isZ14 = config.noughty.host.name == "z14";
 
-      # After resume the MT7922 can appear before its ISO capabilities.
-      # BlueZ 5.87 needs both the driver callback and the Media1 notification.
-      bluezResume = unstableAudio.bluez.overrideAttrs (old: {
-        patches = old.patches ++ [
-          (unstableAudio.fetchurl {
-            url = "https://github.com/bluez/bluez/commit/3a099830783426c27502c648bebe81215132cf2b.patch";
-            hash = "sha256-0E7VT5ePTgP28tWJk++EkmGljQC06W21wTijqrQ9IZs=";
-          })
-          (unstableAudio.fetchurl {
-            url = "https://github.com/bluez/bluez/commit/1608f836188610aabeff5a3164169ebe0360e443.patch";
-            hash = "sha256-wa7w4EJq/t2A6vIkuc7zZdA3UdLYvZv8Nu3NQ12R/Sc=";
-          })
-        ];
+      # Update the two master snapshots together. BlueZ announces late ISO
+      # support after resume and PipeWire registers BAP when it appears.
+      bluezMaster = unstableAudio.bluez.overrideAttrs (old: {
+        version = "5.88-unstable-2026-12-29";
+        src = unstableAudio.fetchFromGitHub {
+          owner = "bluez";
+          repo = "bluez";
+          rev = "fc302ab6774cbf2ad20bd7a020bb0eff353863de";
+          hash = "sha256-nEIf/ZxEcpE0HqwvF/n4vkxwHEQVyCqiFqItGnZVa6A=";
+        };
+        # Master has the UUID fix. Its tools link readline directly on Linux.
+        patches = lib.filter (
+          p:
+          !(
+            lib.hasSuffix "lreadline.patch" (toString p)
+            || lib.hasSuffix "fix-uuid-discovery-segfault" (toString p)
+          )
+        ) old.patches;
+        # BlueZ removed the deprecated gatttool; retain the other NixOS links.
+        postInstall =
+          lib.replaceStrings [ "install -Dm755 attrib/gatttool $out/bin/gatttool" ] [ "" ]
+            old.postInstall;
       });
 
-      # E requires gaming context for working LE Audio duplex; the patch also
-      # connects the missing audio bearer after Classic or LE reconnects. Shared
-      # with WirePlumber's SPA loader below.
-      pipewireLeAudio = unstableAudio.pipewire.overrideAttrs (old: {
-        patches =
-          (old.patches or [ ])
-          ++ [ ../../patches/pipewire-bap-context.patch ]
-          # PipeWire 1.6.11 must retry BAP registration on Media1 changes.
-          ++ lib.optional isZ14 (unstableAudio.fetchurl {
-            url = "https://github.com/PipeWire/pipewire/commit/823fd6e5194fe3121ccea7dedc3f821f53c8ec07.patch";
-            hash = "sha256-ohI3mhSbeIZhrmfUmNUIOhO3wOnVLhtctpJNR27C9GU=";
-          });
+      pipewireMaster = unstableAudio.pipewire.overrideAttrs (old: {
+        version = "1.7.0-unstable-2026-12-29";
+        src = unstableAudio.fetchFromGitHub {
+          owner = "PipeWire";
+          repo = "pipewire";
+          rev = "3181412573359289be7f18a160dc1e702095608a";
+          hash = "sha256-F/uz7R/OWsp36k0ySTk7pWHv5wLLOTcwUzRDKz9IV2s=";
+        };
+        buildInputs = old.buildInputs ++ [ unstableAudio.libplist ]; # RAOP on 1.7
+        # Nixpkgs enables Meson auto features. Preserve the 1.6 backend set.
+        mesonFlags = old.mesonFlags ++ [
+          (lib.mesonEnable "sndio" false)
+          (lib.mesonEnable "bluez5-codec-lhdc" false)
+          (lib.mesonEnable "bluez5-codec-ssc" false)
+        ];
+        # Keep Nix's JACK and installed-test paths; master has the compat fixes.
+        patches = lib.filter (
+          p:
+          !(
+            lib.hasSuffix "musl.patch" (toString p) || lib.hasSuffix "libcamera-0.8-compat.patch" (toString p)
+          )
+        ) old.patches;
+      });
+      # Keep E's LC3 gaming context and dual-bearer reconnect patch shared.
+      # The settings setter changed in 1.7; check it before adopting a new series.
+      pipewireBase = if isZ14 then pipewireMaster else unstableAudio.pipewire;
+      settingsPatches = {
+        "1.6" = ../../patches/pipewire-settings-1.6.patch;
+        "1.7" = ../../patches/pipewire-settings-1.7.patch;
+      };
+      pipewireLeAudio = pipewireBase.overrideAttrs (old: {
+        patches = old.patches ++ [
+          ../../patches/pipewire-bap-context.patch
+          settingsPatches.${lib.versions.majorMinor pipewireBase.version}
+        ];
       });
 
       # Built against the PipeWire that loads it, whose aptX plugin it
@@ -63,7 +95,7 @@
     {
       options.noughty.bluetoothAudio = {
         leAudio.enable = lib.mkEnableOption ''
-          LE Audio LC3 duplex for E: BlueZ from nixpkgs-unstable with its
+          LE Audio LC3 duplex for E: BlueZ with its
           experimental interfaces and the kernel ISO socket, the patched
           PipeWire/WirePlumber, and E's tested 48_4_1 gaming-context preset.
           Needs a controller with CIS support (btmgmt info: cis-central)
@@ -71,7 +103,7 @@
         aptxAdaptive.enable = lib.mkEnableOption ''
           the aptX Adaptive codec plugin (theacrat/aptx-linux). Adds
           "A2DP Sink, codec aptX Adaptive" (HQ on connect, plus Low Latency)
-          for any headset that advertises it. Needs PipeWire 1.6.x
+          for any headset that advertises it. Supports PipeWire codec ABI 16 and 17
         '';
       };
 
@@ -83,9 +115,7 @@
             Experimental = true;
             KernelExperimental = "6fbaf188-05e0-496a-9885-d6ddfdb4e03e";
           };
-          # 5.87 includes BAP endpoint-configuration and ASE control-point
-          # fixes, needed for E's LC3 microphone.
-          hardware.bluetooth.package = if isZ14 then bluezResume else unstableAudio.bluez;
+          hardware.bluetooth.package = if isZ14 then bluezMaster else unstableAudio.bluez;
 
           services.pipewire.package = pipewireLeAudio;
           # WirePlumber loads the Bluetooth SPA plugins from its linked PipeWire.
@@ -104,7 +134,8 @@
             # playback profile four seconds after the last mic stream closes.
             "wireplumber.settings" = {
               "bluetooth.autoswitch-to-headset-profile" = isZ14;
-            } // lib.optionalAttrs isZ14 {
+            }
+            // lib.optionalAttrs isZ14 {
               "bluetooth.autoswitch-restore-timeout" = 4000;
             };
             "device.profile.priority.rules" = lib.optional isZ14 {
