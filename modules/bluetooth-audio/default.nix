@@ -18,12 +18,35 @@
     let
       cfg = config.noughty.bluetoothAudio;
       unstableAudio = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system};
+      isZ14 = config.noughty.host.name == "z14";
+
+      # After resume the MT7922 can appear before its ISO capabilities.
+      # BlueZ 5.87 needs both the driver callback and the Media1 notification.
+      bluezResume = unstableAudio.bluez.overrideAttrs (old: {
+        patches = old.patches ++ [
+          (unstableAudio.fetchurl {
+            url = "https://github.com/bluez/bluez/commit/3a099830783426c27502c648bebe81215132cf2b.patch";
+            hash = "sha256-0E7VT5ePTgP28tWJk++EkmGljQC06W21wTijqrQ9IZs=";
+          })
+          (unstableAudio.fetchurl {
+            url = "https://github.com/bluez/bluez/commit/1608f836188610aabeff5a3164169ebe0360e443.patch";
+            hash = "sha256-wa7w4EJq/t2A6vIkuc7zZdA3UdLYvZv8Nu3NQ12R/Sc=";
+          })
+        ];
+      });
 
       # E requires gaming context for working LE Audio duplex; the patch also
       # connects the missing audio bearer after Classic or LE reconnects. Shared
       # with WirePlumber's SPA loader below.
       pipewireLeAudio = unstableAudio.pipewire.overrideAttrs (old: {
-        patches = (old.patches or [ ]) ++ [ ../../patches/pipewire-bap-context.patch ];
+        patches =
+          (old.patches or [ ])
+          ++ [ ../../patches/pipewire-bap-context.patch ]
+          # PipeWire 1.6.11 must retry BAP registration on Media1 changes.
+          ++ lib.optional isZ14 (unstableAudio.fetchurl {
+            url = "https://github.com/PipeWire/pipewire/commit/823fd6e5194fe3121ccea7dedc3f821f53c8ec07.patch";
+            hash = "sha256-ohI3mhSbeIZhrmfUmNUIOhO3wOnVLhtctpJNR27C9GU=";
+          });
       });
 
       # Built against the PipeWire that loads it, whose aptX plugin it
@@ -62,7 +85,7 @@
           };
           # 5.87 includes BAP endpoint-configuration and ASE control-point
           # fixes, needed for E's LC3 microphone.
-          hardware.bluetooth.package = unstableAudio.bluez;
+          hardware.bluetooth.package = if isZ14 then bluezResume else unstableAudio.bluez;
 
           services.pipewire.package = pipewireLeAudio;
           # WirePlumber loads the Bluetooth SPA plugins from its linked PipeWire.
@@ -75,10 +98,19 @@
 
           # E sounds robotic with the automatic 7.5 ms high-reliability preset.
           # 48_4_1 is listener-tested: 48 kHz stereo, 10 ms, 96 kbit/s per channel.
-          # Keep this tested duplex preset; for playback-only pick aptX Adaptive
-          # (or AAC, which E caps at 192 kbit/s) in pavucontrol.
+          # On z14 the plain a2dp-sink profile is aptX Adaptive HQ on E.
           services.pipewire.wireplumber.extraConfig."90-e-lc3" = {
-            "wireplumber.settings"."bluetooth.autoswitch-to-headset-profile" = false;
+            # WirePlumber treats bap-duplex as a headset profile. Restore the
+            # playback profile four seconds after the last mic stream closes.
+            "wireplumber.settings" = {
+              "bluetooth.autoswitch-to-headset-profile" = isZ14;
+            } // lib.optionalAttrs isZ14 {
+              "bluetooth.autoswitch-restore-timeout" = 4000;
+            };
+            "device.profile.priority.rules" = lib.optional isZ14 {
+              matches = [ { "device.name" = "bluez_card.E4_58_BC_BE_26_6A"; } ];
+              actions.update-props.priorities = [ "a2dp-sink" ];
+            };
             "monitor.bluez.rules" = [
               {
                 matches = [ { "device.name" = "bluez_card.E4_58_BC_BE_26_6A"; } ];
