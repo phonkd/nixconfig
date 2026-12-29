@@ -48,7 +48,8 @@ duplex and closing the microphone restored aptX after four seconds.
 - [x] Backport BlueZ 3a09983 and 1608f83 plus PipeWire 823fd6e to notify
   and register late LE Audio support. Remove as each package catches up.
 - [x] Set the tested WirePlumber defaults on z14, leaving blac's policy alone.
-- [ ] Build BlueZ, PipeWire, WirePlumber and the matching aptX plugin.
+- [x] Build BlueZ, PipeWire, WirePlumber and the matching aptX plugin.
+  All four outputs built on 205-builder and were copied to z14.
 - [ ] Activate with the local z14 switch and check endpoint registration
   after the next resume. Look for both BAPSink/lc3 and BAPSource/lc3 in
   `journalctl -b -u bluetooth` following controller initialization. Verify
