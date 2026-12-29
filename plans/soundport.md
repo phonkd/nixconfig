@@ -35,7 +35,9 @@ The first invitation creates the owner. To issue another, run
 `ssh phonkd@100.64.0.21 sudo -u soundport soundport-invite` privately. Links
 expire in 24 hours. Use the HTTPS callbacks shown in Sources. The service
 starts at boot; missing provider registrations are supplied in the website.
-Playah stays at its existing pin without any Soundport keys.
+The owner registered and connected Spotify and YouTube Music. See
+[Playah on 206-dev](playah-soundport.md) for the subsequent client rollout,
+including its separate server key and outbound HTTPS access.
 
 PostgreSQL restarted for two seconds during role setup with playback idle.
 Playah kept its PID, returned authenticated data and retained its data-only
@@ -47,7 +49,8 @@ runs daily at 01:15.
 
 ## Recovery
 
-Remove the route on 201, withdraw its narrow policy grant and disable
+Disconnect the Playah clients before retiring Soundport. Remove the
+route on 201, withdraw its narrow policy grant and disable
 Soundport on 206. Preserve `/var/lib/soundport` (especially `master.key`
 and `library/`) together with the matching database. The PostgreSQL timer
 only covers database contents. No Playah migration or provider pairing.

@@ -28,6 +28,10 @@ moving listening back to the workstation. Never overwrite either live database.
 
 ## Operating the deployment
 
+As of 2026-12-29 the desktop `playah` and 206-dev run Playah 0.22.0-dev
+with Soundport. See [VM connection and recovery](playah-soundport.md)
+for the active revision, private configuration, backup and test results.
+
 `deploy 206` activated `6244dd4` with Playah `fda10e8` on 2026-12-28.
 `playah.service`, `postgresql.target` and `postgresqlBackup-playah.timer`
 are enabled at boot. Playah recovered after a controlled exit on the empty
