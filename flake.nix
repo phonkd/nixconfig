@@ -160,7 +160,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     underplay = {
-      url = "git+https://git.home.phonkd.net/phonkd/underplay.git?ref=refs/tags/v0.3.20";
+      url = "git+https://git.home.phonkd.net/phonkd/underplay.git?ref=refs/tags/v0.3.21";
       flake = false;
     };
     # z14's dock video driver (plans/displaylink2.md). Its module builds
