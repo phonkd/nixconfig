@@ -2,6 +2,9 @@
 let
   playahPort = 8080;
   playahAddress = "100.64.0.21:${toString playahPort}";
+  # The workstation service already runs the paired receiver. Only the
+  # desktop package needs its paths. Keep all receiver files on the desktop.
+  desktopState = "/home/phonkd/work/tries/playah-iteration2/.playah";
 in
 {
   # A standalone client for the tailnet. The account token stays on the desktop.
@@ -11,6 +14,10 @@ in
       packages.playah = inputs.playah.lib.mkPlayer {
         inherit system;
         server = "http://${playahAddress}";
+        soloist = {
+          dataDir = "${desktopState}/soloist";
+          binary = "${desktopState}/soloist-dist/soloist";
+        };
       };
     };
 

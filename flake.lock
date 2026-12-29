@@ -1849,11 +1849,11 @@
         "nixpkgs": "nixpkgs_11"
       },
       "locked": {
-        "lastModified": 1798554367,
-        "narHash": "sha256-MXqAIsvy95wWzXLA0VA/tR1e+EdmE3Up1U7EiOU8NUA=",
+        "lastModified": 1798556860,
+        "narHash": "sha256-qK/HkH44+xYwibTDHAMTRYFrtxvo8uyzHt5lnf+uW0g=",
         "ref": "refs/heads/main",
-        "rev": "0e3cd8ff916a99d0ef7310194829d97484104631",
-        "revCount": 15,
+        "rev": "3bebc54dda96ce812834e588ae1d94fd6ee0ce52",
+        "revCount": 16,
         "type": "git",
         "url": "https://git.home.phonkd.net/phonkd/playah.git"
       },
@@ -2164,11 +2164,11 @@
         "nixpkgs": "nixpkgs_15"
       },
       "locked": {
-        "lastModified": 1798468737,
-        "narHash": "sha256-e2f5SbCpdEikaGuzMHVGX9tas4mFyDvZ8CVIskwB0lU=",
+        "lastModified": 1798555816,
+        "narHash": "sha256-C6t/UdpmAHJ/Ulj1PdWw4LhfHMpZXFggLtKfLlcW8lc=",
         "ref": "refs/heads/main",
-        "rev": "555e825085eeb15f95d5f2e710c0d07339067952",
-        "revCount": 1,
+        "rev": "8d58e00875912737c5ece3a81c6eec55fe156eb7",
+        "revCount": 2,
         "type": "git",
         "url": "ssh://git@git.home.phonkd.net:2222/phonkd/soundport.git"
       },
