@@ -28,9 +28,9 @@ moving listening back to the workstation. Never overwrite either live database.
 
 ## Operating the deployment
 
-As of 2026-12-29 the desktop `playah` and 206-dev run Playah 0.22.1-dev
-with Soundport. See [YouTube Music matching](playah-youtube-matching.md)
-for the active revision and [VM connection and recovery](playah-soundport.md)
+As of 2026-12-29 the desktop `playah` and 206-dev run Playah 0.23.0-dev
+with Soundport 0.1.1-dev. See [source selection and desktop playback](playah-source-selection.md)
+for the active revisions and [VM connection and recovery](playah-soundport.md)
 for the private configuration and backup.
 
 `deploy 206` activated `6244dd4` with Playah `fda10e8` on 2026-12-28.
@@ -43,7 +43,9 @@ sequences. The timer writes `/var/backup/postgresql/playah.sql.gz` daily at
 `psql -X -v ON_ERROR_STOP=1 --single-transaction` into a fresh database owned
 by `playah`. Verify it before switching.
 
-On the desktop `playah` invokes the `.#playah` client with mpv and fzf. Its
+On the desktop `playah` invokes the `.#playah` client with mpv, fzf and
+the local Soloist launcher. The paired receiver runs in the workstation
+user service and owns Spotify playback. The client's
 token is private to the user at `~/.config/playah/token`. The development
 checkout's `./playah` still targets localhost. For an upgrade, update just the
 `playah` input, review and commit, then deploy 206 when playback is idle.
