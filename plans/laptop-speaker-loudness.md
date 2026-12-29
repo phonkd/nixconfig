@@ -1,147 +1,110 @@
-# Laptop speaker loudness ("make the z14 speakers sound good at any volume")
+# Z14 speaker tuning and loudness
 
-**Repo(s):** nixconfig (phase 1–2); possibly a small new repo for the phase-3 app
-**Status:** draft — not started; user wants the plan only for now
+**Status:** in progress — waiting for the UMIK-2 to reconnect. The October volume-control proposal is deferred.
+
+**Where:** `nixconfig` (this plan), `~/work/tries/dsp/` (measurements and presets),
+`~/.local/share/easyeffects/` (local audition). No NixOS changes for this pass.
 
 ## Goal
 
-The z14 (and previously the g14) EasyEffects presets make the laptop speakers
-sound much better — more bass, fuller — **at low volume**. But that only happens
-when you lower the *source* volume (Spotify's own slider). Lowering the *system*
-volume does nothing to the tone. The goal is one normal volume control (Super+M,
-the media keys, the OSD) that gives the "good at low volume" sound automatically,
-without hiding a second gain stage like last time.
+Keep the full sound at low listening levels, reduce harshness and avoid driving
+the small speakers into distortion. First tune the built-in speakers at the
+normal listening position. Keep one visible volume control, the existing output
+switcher and separate headphone, Bluetooth and Sonos settings.
 
-## Why it behaves this way (measured, not guessed)
+## What the earlier sessions established
 
-`~/.local/share/easyeffects/output/z14.json` (`g14.json` is the same shape) runs
-`equalizer → crystalizer → multiband_compressor`. In the multiband compressor,
-band 0 (below about 500 Hz) uses `compression-mode: Boosting`: upward
-compression of up to +6 dB, below a −72 dB threshold, ratio 20. Upward
-compression is **level-dependent by design**: the quieter the signal *entering*
-the chain, the more the bass is lifted. So:
+- **16 September 2026.** The prompts in `~/.claude/history.jsonl` cover the
+  Z14 preset (`5aff5e22`), poor built-in mic quality (`44331a4f`) and speaker-only
+  routing (`6f88f915`). The mic prompt has no surviving tuning results. The
+  detailed records are `~/work/tries/laptop-speakers/{LOUDNESS,CLAUDE-EDITION}.md`.
+- **Gain placement.** Spotify's slider changes the signal **before** EasyEffects;
+  the hardware volume acts **after** it. With pink noise, the old preset's
+  **digital** 40–160 Hz / 800–3000 Hz ratio was 3.39, 6.20 and 6.20 at 100%,
+  50% and 25% pre-effects volume. These were monitor measurements. Spotify
+  resets per-stream volume at track changes.
+- **Correction to the October plan** (`f447a0cd`). Band 1's 500 Hz split is
+  disabled. The active splits in the archived preset are 10 and 160 Hz.
+  Band 0 is sub-10 Hz; band 2 compresses 10–160 Hz downward at −36 dB, 100:1.
+  As the input falls, it attenuates the boosted bass less. This explains why
+  quiet sources sound fuller. `dd1fec9` retired Alt+M and `monitor.channel-volumes`:
+  a hidden second fader could leave audio silent with a normal-looking OSD.
+- **September → December.** The archived `z14.json` had a +25.19 dB bell at
+  81.83 Hz. The September revision neutralised band 0, softened the knees,
+  added lookahead and lowered band 3's threshold to −30 dB. The installed
+  files with those names have since changed. Use the actual December baseline
+  `~/work/tries/dsp/presets/z14-dynamic.json`, identical to the installed copy
+  (SHA-256 prefix `3159224e8f44`).
+- **1 December.** `measurements/{unity-verified,baseline-verified,final-mid,final-high}-response.json`
+  came from a **Fifine** USB mic. At 35% hardware, 0.1 sweep amplitude and
+  0.75 stream gain, the 100–200 Hz band averaged about −23 dB raw and −18 dB
+  with `z14-dynamic`, relative to 500–2000 Hz. Treat these as historical
+  comparisons; do not invert that curve into EQ.
 
-- Spotify volume is applied **before** the chain, so the tone changes.
-- System volume (the `alsa_output…analog-stereo` sink) is applied **after** the
-  chain, so it's just quieter, with the same tone.
+## UMIK-2 session · 29 December 2026
 
-The earlier measurement (dd1fec9): bass/mid ratio went from 3.4 at 100% to 6.2
-at 50% pre-effects gain.
+1. [x] Confirmed the attached **miniDSP UMIK-2, S/N 811-1254**. PipeWire
+   advertises `alsa_input.usb-miniDSP_UMIK-2_00000-00.analog-stereo` at 48 kHz,
+   0 dB, unmuted. Select it explicitly: the default is the internal mic.
+   Output is `alsa_output.pci-0000_63_00.6.analog-stereo`, port
+   `analog-output-speaker`. The 3.5 mm jack shares that node.
+2. [x] Retrieved both [miniDSP files](https://www.minidsp.com/products/acoustic-measurement/umik-2)
+   and checked `SERNO: 8111254` in each. Both files in
+   `~/work/tries/dsp/calibration/` have 615 points from 10.054 to 20016.816 Hz.
+   Use `8111254.txt` when aimed at the laptop or `8111254_90deg.txt` when
+   upright. Keep the capsule at ear height, centred at the listening position,
+   with desk and lid angle fixed.
+3. [ ] **Recheck before playback.** After the restart the UMIK-2 disappeared
+   from USB and the default output switched to Bluetooth. No sweeps ran.
+   Require the exact UMIK-2 source, pause other playback and verify that
+   EasyEffects feeds the internal speaker port. Save the current route, volume,
+   bypass and preset for restoration. The Speakers autoload is
+   `z14-dynamic`: EQ (−19 dB, +21.34 dB at 81.83 Hz, +15.73 at 90.55 Hz) →
+   multiband (additional split at 4 kHz, −44 dB, 4:1; +18 dB wet) →
+   crystalizer → true-peak limiter (−1 dB). Keep those files as the fallback.
+4. [ ] Use `~/work/tries/dsp/measure.py` with `--mic-source` and a low pilot.
+   Measure left/right separately with `empty` and `z14-dynamic` at matched
+   settings. Record pre/post monitors to verify routing and levels. Reject
+   clipping, weak sync, low signal-to-noise or inconsistent repeats. Keep raw
+   WAVs temporary and local. The script's plots are uncalibrated: subtract the
+   mic response interpolated in log frequency from the mic trace only, then
+   normalise to 500–2000 Hz. Report relative dB, without claiming absolute SPL.
+5. [ ] Make a separate `z14-umik2` preset. Address broad repeatable deviations
+   shared by both channels. Avoid boosting nulls or extending bass below the
+   measured useful range. Preserve headroom and the final limiter. Recheck
+   against the baseline at two input levels with the mic fixed. A sweep through
+   dynamics describes that stimulus and level only.
+6. [ ] Restore volume and initial runtime state. Keep the Speakers autoload
+   unchanged pending listening feedback. To undo an audition, load
+   `z14-dynamic` again. Leave all other routes and the default mic alone.
 
-## What was tried before, and why it was dropped
+## Deferred: one volume control before the effects
 
-dd1fec9 removed the Alt+M "loudness knob". It turned `easyeffects_sink`'s volume
-into a pre-effects gain (`monitor.channel-volumes = true` node rule) on separate
-keys. It worked acoustically, but it was a **second, invisible gain stage**: no
-OSD, not the default sink. Audio could be quiet or silent while the device
-volume looked fine. **Design constraint for this plan: there is exactly one
-user-facing volume, it is the default sink, and the OSD shows it.**
+The October design (`3bdea9b`) aimed to make Super+M, the media keys and the
+OSD drive pre-effects gain. A new EQ preset alone cannot move the system fader.
 
-## Approach
-
-Put the speaker processing **inside a virtual sink whose own volume is applied
-before the effects**, and make that sink the default output when the speakers
-are in use. Then the ordinary volume keys work like the Spotify slider. The
-real ALSA speaker sink sits behind it at a fixed, pinned level, and a limiter at
-the end protects the speakers.
-
+```text
+app → Laptop Speakers (default sink, visible pre-effects volume)
+    → EQ → [volume-dependent shelves] → multiband → limiter
+    → real ALSA speaker port at a calibrated safe level
 ```
-spotify ─▶ "Laptop Speakers" (virtual, default sink, OSD volume = PRE-effects)
-             └▶ EQ ─▶ [loudness comp] ─▶ multiband (bass upward-boost) ─▶ limiter
-                 └▶ alsa_output.pci-0000_63_00.6.analog-stereo  (pinned, hidden)
-```
 
-Headphones, the beyerdynamic dongle and the Sonos/RAOP sinks are separate,
-unprocessed sinks that you pick with the existing Alt+0 switcher. Speaker tuning
-should never touch them (today EasyEffects processes *everything*).
-
-### Phased
-
-1. **Phase 1 — declarative, no app.** Port the z14 preset to a PipeWire
-   `libpipewire-module-filter-chain` sink, declared in Nix
-   (`services.pipewire.extraConfig.pipewire."60-laptop-speakers"`). EasyEffects'
-   heavy plugins are LSP plugins underneath (para EQ, multiband compressor,
-   limiter), so `pkgs.lsp-plugins` LV2 nodes in the filter-chain give a near 1:1
-   port of the JSON parameters. The filter-chain runs inside PipeWire: no
-   EasyEffects daemon, no GUI, no custom unit. This alone fixes the original
-   complaint.
-2. **Phase 2 — real loudness compensation.** Upward compression reacts to
-   *content*, not to the knob: quiet passages get boosted, loud ones don't.
-   That's "punchy", not true loudness compensation. Add an equal-loudness
-   (ISO 226) curve that follows the volume level: LSP's *Loudness Compensator*
-   or a bass/treble shelf pair whose gain is a function of the virtual sink
-   volume. A tiny watcher reads the sink's volume (`pw-dump --monitor` /
-   `wpctl`) and pushes params with `pw-cli set-param <node> Props
-   '{ params = [ "lc:volume" <dB> ] }'`. This is where it starts being an app.
-3. **Phase 3 — the app (optional).** A small tuning tool for the laptop
-   speakers: A/B bypass, live EQ/bass/loudness sliders, a "speaker
-   protection" ceiling, save to a JSON that Nix can then consume. It drives
-   the same filter-chain over `pw-cli`/libpipewire. It is **not** built on
-   EasyEffects. EE 8 has no stable runtime parameter API (only
-   `--load-preset`/bypass), and its "grab every stream" model is the reason it
-   collides with per-device tuning. Language: Rust or Python + GTK/Qt or just a
-   TUI — decide when we get there.
-
-## Steps (phase 1)
-
-1. **Verify the key assumption first:** a filter-chain *sink's* volume is applied
-   before the filter graph (the capture-side adapter applies channel volumes on
-   input). Test with a throwaway filter-chain that holds only a fixed upward
-   compressor. Play pink noise, record the hw sink's monitor (`pw-record`), and
-   compare the bass/mid ratio at 100% vs 50% (same method as dd1fec9). If it's
-   applied *after*, fall back to `capture.props` + an explicit gain node driven
-   by the phase-2 watcher.
-2. Port `z14.json` to filter-chain nodes: EQ bands → `lsp para_equalizer_x32_lr`
-   (or `builtin` biquads if there are few enough active bands). Multiband →
-   `lsp mb_compressor_stereo` with the same band0 Boosting params. Add a final
-   `lsp limiter_stereo` as a safety ceiling. The crystalizer is EasyEffects'
-   own plugin with no LSP equivalent: drop it, or approximate it with a gentle
-   high-shelf. A/B by ear.
-3. Make it a z14-scoped Nix option (e.g. `noughty.laptopSpeakers.enable`,
-   matching the old `noughty.hyprland.*` style). It sets
-   `playback.props.target.object` to the ALSA speaker node and gives the virtual
-   sink a high `priority.session` so WirePlumber picks it as the default.
-4. Pin and hide the real speaker sink: fixed hw volume (100% or a calibrated
-   max), excluded from `rofi-sink-switcher.nix` like `easyeffects_sink` is
-   today. Pinning is either a WirePlumber rule or a Hyprland `exec-once wpctl
-   set-volume` — prefer the rule, see open decisions.
-5. Turn EasyEffects off on z14 (`services.easyeffects.enable` becomes a host
-   override of `modules/desktop.nix`) so it stops pulling every stream into
-   `easyeffects_sink`. blac keeps it.
-6. Keep the original preset JSON in the repo next to the new config
-   (`modules/hosts/z14/`), the way 8cafe86 did for g14. Restore `g14.json` from
-   8cafe86 too, as reference material.
-7. Re-measure, tune by ear at roughly 15/30/60/100%, then `deploy z14`.
-
-## Open decisions
-
-- **Filter-chain vs. keep EasyEffects with `easyeffects_sink` as the default
-  sink.** Recommendation: filter-chain. Making `easyeffects_sink` the default
-  means pinning EE's output device, its auto-preset-per-device logic, and the
-  sink switcher's assumptions (it treats the default as a *real* device). That's
-  the same tangle as last time. The filter-chain is declarative and
-  speaker-only.
-- **Volume curve.** Pre-effects volume can push the upward compressor to its
-  full +6 dB at very low levels, which may get boomy. Phase 1 accepts that, and
-  phase 2's curve is the real fix.
-- **Phase-2 watcher = a user systemd unit.** CLAUDE.md says to ask before writing
-  a custom unit. Alternative: Hyprland `exec-once`. Decide at phase 2.
-- **Packaging the app (phase 3).** Its own repo + flake input, or
-  `pkgs/` in this repo. Defer.
-- **g14.** The host is gone (714281b). The plan targets z14. The g14 preset is
-  only kept as a reference unless that laptop comes back.
-
-## Risks / rollout
-
-- **Silent-audio failure mode (the reason it was dropped last time).** It's
-  mitigated structurally: the only knob is the default sink's volume, the OSD
-  shows it, and the hw sink is pinned. Remaining risk: if the virtual sink
-  fails to load, WirePlumber falls back to the real sink at its pinned 100%, so
-  it's loud rather than silent. Acceptable, but check the hw pin isn't
-  "max + boost".
-- **Speaker damage / clipping.** Pre-effects gain plus upward compression can
-  exceed 0 dBFS. The final limiter is mandatory, not optional.
-- **Latency.** LSP multiband + lookahead limiter add a few ms. Irrelevant for
-  music, and fine for video.
-- **Rollout:** `deploy z14`. Back out by setting the option to false (EasyEffects
-  comes back with the old presets, which are still in `~/.local/share`).
+1. **Prove gain placement.** Use a temporary PipeWire filter-chain with a
+   compressor. Compare its monitor's bass/mid ratio with identical pink noise
+   at two virtual volumes. Check whether the capture adapter scales before
+   the filters. If it scales afterwards, consider an explicit gain node.
+2. **Speaker-only chain.** If the test works, scope a
+   `libpipewire-module-filter-chain` sink to Z14 in `services.pipewire.extraConfig`.
+   Port the verified preset with LSP LV2 EQ, multiband and limiter. A/B the
+   crystalizer separately: it has no direct LSP counterpart. Check latency.
+   Avoid double processing by EasyEffects, which Z14 launches from the desktop
+   session (`modules/hosts/z14.nix`, `9b1d5fc`).
+3. **Routing and rollback.** A fixed `target.object` alone cannot distinguish
+   the speaker and headphone ports. Test jack changes, output switching,
+   restart and loss of the virtual sink. The real sink must fall back at a
+   safe level. Never pin it to maximum. Retain the working EasyEffects preset
+   and roll back the host option if routing fails.
+4. **Optional later work.** Compare level-dependent compression with a true
+   volume-dependent loudness curve (LSP Loudness Compensator or shelves).
+   Explore native controls first. A watcher, custom unit or tuning app needs
+   a separate decision before implementation.
