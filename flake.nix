@@ -159,8 +159,9 @@
       url = "github:phonkd/wutchatwusdat";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Reproducible baseline. The desktop module follows newer Forgejo releases.
     underplay = {
-      url = "git+https://git.home.phonkd.net/phonkd/underplay.git?ref=refs/tags/v0.3.22";
+      url = "git+https://git.home.phonkd.net/phonkd/underplay.git?ref=refs/tags/v0.3.24";
       flake = false;
     };
     # z14's dock video driver (plans/displaylink2.md). Its module builds

@@ -206,6 +206,33 @@
       # Desktop environment name comes from the registry (noughty.host.desktop);
       # this module is the single place mapping it onto GDM/SDDM etc.
       de = config.noughty.host.desktop;
+      # Local desktop rebuilds use --impure. Follow published releases only;
+      # a cached release response must never downgrade the locked package.
+      underplayDesktop =
+        let
+          pinned = import inputs.underplay { inherit pkgs; };
+          release = builtins.fromJSON (
+            builtins.readFile (
+              builtins.fetchurl "https://git.home.phonkd.net/api/v1/repos/phonkd/underplay/releases/latest"
+            )
+          );
+          latest = builtins.fetchGit {
+            url = "https://git.home.phonkd.net/phonkd/underplay.git";
+            ref = "refs/tags/${release.tag_name}";
+            rev = release.target_commitish;
+          };
+        in
+        if
+          lib.inPureEvalMode
+          || builtins.getEnv "UNDERPLAY_PINNED" == "1"
+          || release.draft
+          || release.prerelease
+          || builtins.match "v[0-9]+\\.[0-9]+\\.[0-9]+" release.tag_name == null
+          || !lib.versionOlder pinned.version (lib.removePrefix "v" release.tag_name)
+        then
+          pinned
+        else
+          import latest { inherit pkgs; };
       # This package set has its own license policy; allow only Spotify.
       spotifyPkgs = import inputs.nixpkgs-unstable {
         inherit (pkgs.stdenv.hostPlatform) system;
@@ -395,7 +422,7 @@
         # Stable 1.2.90.451 causes heavy split-lock trapping on z14.
         spotifyPkgs.spotify
         spotifast
-        (import inputs.underplay { inherit pkgs; })
+        underplayDesktop
         ipcalc
         virt-viewer
         home-manager
