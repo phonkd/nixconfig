@@ -42,16 +42,18 @@ After Forgejo published
 [0.3.28](https://git.home.phonkd.net/phonkd/underplay/releases/tag/v0.3.28)
 (`dfd1fa0`), both desktop configurations selected it with `--impure --refresh`.
 The lock stayed unchanged. The normal `z14` build matched the preview exactly.
-Only `underplay` and `underplay-ui` changed from generation 219. Both commands
-and the `yuhtube` desktop entry in the build resolved to the tested package.
 
 On `z14`, the paused 0.3.25 process closed through MPRIS and released its
 profile before 0.3.28 opened. The 13-song queue, selection, position and 27
 cache entries carried over. Playback stayed stopped. The refreshed YouTube
-Music Home page supplied 20 Song mixes in order. `blac` was still offline.
-The running player came from the verified build. At verification time, the
-system launcher on `z14` still came from 0.3.26 in generation 219. Switching
-the system to the new build requires local administrator authorization.
+Music Home page supplied 20 Song mixes in order.
+
+Activated the verified build on `z14` as generation 220. Only `underplay` and
+`underplay-ui` changed from generation 219 (0.3.26 → 0.3.28). The active
+system and the saved system profile matched. Both `yuhtube` and `underplay`
+on `PATH` resolved to 0.3.28. The installed desktop entry passed validation
+and launches `yuhtube`. The running player and its backend stayed open through
+the switch. `blac` was offline; only its package selection was verified.
 
 ## Rollout
 
