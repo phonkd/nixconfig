@@ -18,6 +18,18 @@ Make Underplay available in the app launcher and on the command line for
       Retain a locked baseline for pure evaluation and offline recovery.
 - [x] Check both desktop package paths, build z14 and verify AutoEq and
       fullscreen lyrics without interrupting the active player.
+- [x] Verify that both desktops pick up new stable releases without changing
+      the lock: 0.3.25 added independent EQ switches and 0.3.26 added named
+      profiles with optional headphone correction.
+
+## Verified 2026-12-30
+
+After refreshing Forgejo metadata, both `z14` and `blac` selected
+[0.3.26](https://git.home.phonkd.net/phonkd/underplay/releases/tag/v0.3.26).
+On `z14`, the system switch updated only `underplay` and `underplay-ui`.
+The command and desktop launcher both resolve to 0.3.26. Playback continued
+in the existing process. `blac` was offline, so only its configuration was
+verified. Check its launcher after the next rebuild.
 
 ## Rollout
 
@@ -28,7 +40,10 @@ Underplay follows releases. Nix normally caches the lookup for one hour;
 add `--refresh` to check again immediately. Reopen Underplay after switching
 to load the new binary. A running player can finish playback first.
 
-The locked package includes AutoEq and the fullscreen lyrics transition.
+With `UNDERPLAY_PINNED=1`, both configurations selected the locked 0.3.24
+package. It includes AutoEq and the fullscreen lyrics transition. Named
+profiles require 0.3.26 or later.
+
 For a rebuild without a Forgejo release lookup, use
 `sudo UNDERPLAY_PINNED=1 nixos-rebuild switch --flake .#z14 --impure`
 (substitute `blac` on the other desktop). The locked source needs to be
