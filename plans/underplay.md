@@ -1,11 +1,12 @@
-# Underplay on NixOS desktops
+# yuhtube (Underplay) on NixOS desktops
 
 **Repo:** nixconfig · **Status:** done
 
 ## Goal
 
-Make Underplay available in the app launcher and on the command line for
-`phonkd` on z14 and blac.
+Make yuhtube available in the app launcher and on the command line for
+`phonkd` on z14 and blac. The package and original `underplay` command keep
+their names so existing launchers continue to work.
 
 ## Approach
 
@@ -27,17 +28,38 @@ Make Underplay available in the app launcher and on the command line for
 After refreshing Forgejo metadata, both `z14` and `blac` selected
 [0.3.26](https://git.home.phonkd.net/phonkd/underplay/releases/tag/v0.3.26).
 On `z14`, the system switch updated only `underplay` and `underplay-ui`.
-The command and desktop launcher both resolve to 0.3.26. Playback continued
+The command and desktop launcher both resolved to 0.3.26. Playback continued
 in the existing process. `blac` was offline, so only its configuration was
 verified. Check its launcher after the next rebuild.
+
+Both desktops subsequently selected
+[0.3.27](https://git.home.phonkd.net/phonkd/underplay/releases/tag/v0.3.27)
+without a lock change. This release introduced the `yuhtube` launcher, recovery
+when Next is interrupted and caching for upcoming songs. The z14 build
+matched the preview. The active generation stayed on 0.3.26.
+
+After Forgejo published
+[0.3.28](https://git.home.phonkd.net/phonkd/underplay/releases/tag/v0.3.28)
+(`dfd1fa0`), both desktop configurations selected it with `--impure --refresh`.
+The lock stayed unchanged. The normal `z14` build matched the preview exactly.
+Only `underplay` and `underplay-ui` changed from generation 219. Both commands
+and the `yuhtube` desktop entry in the build resolved to the tested package.
+
+On `z14`, the paused 0.3.25 process closed through MPRIS and released its
+profile before 0.3.28 opened. The 13-song queue, selection, position and 27
+cache entries carried over. Playback stayed stopped. The refreshed YouTube
+Music Home page supplied 20 Song mixes in order. `blac` was still offline.
+The running player came from the verified build. At verification time, the
+system launcher on `z14` still came from 0.3.26 in generation 219. Switching
+the system to the new build requires local administrator authorization.
 
 ## Rollout
 
 Local `nixos-rebuild switch --impure` reads the desktop's hardware configuration
 and Forgejo's latest stable release. When the release is newer than the lock,
 Nix fetches the exact Git commit recorded by the release workflow. Only
-Underplay follows releases. Nix normally caches the lookup for one hour;
-add `--refresh` to check again immediately. Reopen Underplay after switching
+yuhtube follows releases. Nix normally caches the lookup for one hour;
+add `--refresh` to check again immediately. Reopen yuhtube after switching
 to load the new binary. A running player can finish playback first.
 
 With `UNDERPLAY_PINNED=1`, both configurations selected the locked 0.3.24
