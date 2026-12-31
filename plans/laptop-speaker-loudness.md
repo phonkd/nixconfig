@@ -1,7 +1,7 @@
 # Z14 speaker tuning and loudness
 
-**Status:** done — measured and installed `z14-umik2` on 31 December 2026.
-`z14-dynamic` remains active and set to autoload until the listening comparison.
+**Status:** first pass done — measured and installed `z14-umik2` on 31 December 2026.
+`z14-dynamic` remains active and set to autoload pending an ear-height check.
 The October volume-control proposal is deferred.
 
 **Where:** `nixconfig` (this plan), `~/work/tries/dsp/` (measurements and presets),
@@ -53,10 +53,8 @@ switcher and separate headphone, Bluetooth and Sonos settings.
 2. [x] Retrieved both [miniDSP files](https://www.minidsp.com/products/acoustic-measurement/umik-2)
    and checked `SERNO: 8111254` in each. Both files in
    `~/work/tries/dsp/calibration/` have 615 points from 10.054 to 20016.816 Hz.
-   Assumed the mic faced the laptop and used `8111254.txt` (0°). Position
-   and angle were not independently verified. If it was upright, reprocess
-   the saved uncalibrated traces with `8111254_90deg.txt`. The same correction
-   cancels in differences between presets at a fixed position.
+   Used `8111254.txt` (0°) assuming the mic faced the laptop. The same
+   correction cancels in differences between presets at a fixed position.
 3. [x] On 31 December the mic reconnected. Verified the internal speaker port,
    no other playback, and EasyEffects with bypass off. Used
    `~/work/tries/dsp/measure.py` with the explicit UMIK-2 source, playback to
@@ -73,6 +71,22 @@ switcher and separate headphone, Bluetooth and Sonos settings.
 6. [x] Installed `~/.local/share/easyeffects/output/z14-umik2.json` and saved
    an identical copy in `~/work/tries/dsp/presets/`. Restored `z14-dynamic`
    and the original 100% hardware setting. Autoload and default mic unchanged.
+
+### Placement check before choosing the default
+
+The photo supplied after the sweeps shows the mic aimed toward the laptop,
+with its tip low over the palm rest near the space bar. If the sweeps used
+that position, the close, off-axis sound and desk reflections may differ
+substantially from the sound at the listener's ears, especially in the treble.
+Changing calibration files cannot correct for placement. The A/B differences
+still describe that position, and the digital peak measurements are independent
+of the mic.
+
+For the next comparison, put the capsule where the centre of the listener's
+head normally is, at seated ear height. Aim it at the middle of the laptop
+and keep the 0° file. Leave the desk and lid angle unchanged. Repeat both
+presets at the same settings, then check 10 cm either side before adjusting
+the treble. Keep these runs separate from the first set.
 
 ### Preset and results
 
