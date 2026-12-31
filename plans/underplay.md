@@ -64,6 +64,12 @@ The normal `z14` build matched the preview from the exact tagged commit.
 Compared with generation 220, only `underplay` and `underplay-ui` changed.
 `blac` was offline, so its running system could not be updated.
 
+Activated generation 221 on `z14`. The active system and saved system
+profile both matched the verified build. The `yuhtube` and `underplay`
+commands and the validated desktop entry now point to 0.3.29. The open
+0.3.28 player kept its 13-song queue, stopped position and 27 cached
+tracks through the switch. It will load 0.3.29 on the next launch.
+
 ## Rollout
 
 Local `nixos-rebuild switch --impure` reads the desktop's hardware configuration
