@@ -105,10 +105,22 @@ individual sessions but provide no proof of Google account ownership.
 - [x] Built yuhtube 0.3.32 and published signed
       [Underplay Connect 1.4.0](https://s3.phonkd.net/underplay/underplay-connect-1.4.0.mpp).
       Verified patching in both source orders on Music 9.35.54.
+- [x] Published signed [Underplay Connect 1.4.1](https://s3.phonkd.net/underplay/underplay-connect-1.4.1.mpp).
+      This fixes selecting the same phone again immediately after disconnect.
+      Verified both patch orders and the public signature. The packaged Linux
+      client and the Android session with simulated Music controls accepted a
+      fresh invitation and discarded one delayed across disconnect.
 - [ ] Check Music's account preference, incognito and audio handoffs on a phone.
 - [ ] **Before adding other users or exposing the relay publicly**, shut down
       the temporary relay and remove this mode. Require verified Google
       enrollment or explicit device approval. Discard all unverified sessions.
+
+To switch from manual pairing, choose **Stop sharing** or **Forget paired
+phone** on desktop and **Forget computer** in Music. Keep Tailscale connected
+and use the same Music account. Choose **Devices → Enable account matching**
+on desktop and **Audio output → Enable INSECURE discovery** in Music. The
+published add-on defaults to `100.64.0.21`; leave the HTTPS override blank.
+Select an output explicitly. Disable matching on both devices to opt out.
 
 On `206-dev` the Python process listens only on `127.0.0.1:39092`. A
 foreground Tailscale Serve forward makes it reachable at `100.64.0.21:39092`.
