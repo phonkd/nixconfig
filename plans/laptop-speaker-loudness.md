@@ -1,8 +1,8 @@
 # Z14 speaker tuning and loudness
 
-**Status:** done — measured `z14-adaptive` and installed a warmer variant
-`z14-adaptive-warm` for comparison on 31 December 2026. `z14-dynamic` remains
-the Speakers autoload. The October volume-control proposal is deferred.
+**Status:** done — `z14-dynamic` remains the preferred preset and Speakers
+autoload. Installed `z14-dynamic-split` for comparison on 31 December 2026.
+The October volume-control proposal is deferred.
 
 **Where:** `nixconfig` (this plan), `~/work/tries/dsp/` (measurements and presets),
 `~/.local/share/easyeffects/` (local audition). No NixOS changes for this pass.
@@ -256,7 +256,31 @@ An offline LSP EQ and multiband test at 48 kHz gave 1.9–2.0 dB more 254 Hz
 relative to 1327 Hz across the three input levels. The midrange tone changed
 by less than 0.01 dB during the bursts. This check stopped before the
 crystalizer and limiter. No speaker playback, mic capture or autoload changes
-for this variant. Listening comparison pending.
+for this variant.
+
+### Lower bass · 31 December 2026
+
+The listener still prefers `z14-dynamic` for bass below 200 Hz. The warmer
+variant targeted 155–440 Hz and retained the 125 Hz high-pass. For the next
+comparison, `z14-dynamic-split` uses **the original `z14-dynamic` EQ**,
+including the 66, 82, 91 and 126 Hz bells. It retains the 10–160 Hz band's
+−36 dB threshold, 100:1 ratio and 50 ms release. A new 440 Hz split separates
+the 160–440 Hz and 440 Hz–4 kHz compressors. Both retain the original 10:1
+ratio and −30 dB threshold. The two bands below 440 Hz use `Max` and 6 ms
+lookahead to contain peaks, including opposite-polarity bass. Disabled unused
+pre-mix routes. The limiter, crystalizer and treble settings are unchanged.
+
+Offline tests used the LSP stereo EQ, internal multiband compressor and
+true-peak limiter at 48 kHz. They omit the crystalizer, speakers and room.
+
+- Across 21 in-phase 66–126 Hz tests, sustained output was within 0.06 dB
+  of `z14-dynamic`. Short decaying hits measured a median 2.0 dB lower over
+  the first 200 ms. Listen for the difference in attack.
+- A 254 Hz burst at 0.44 peak reduced a simultaneous 1327 Hz tone by 4.1 dB
+  with `z14-dynamic` and less than 0.01 dB with `z14-dynamic-split`.
+- Kept the two result files in `~/work/tries/dsp/measurements/2026-12-31-dynamic-split/`.
+  The installed and local preset copies have SHA-256 prefix `32737a7debd7`.
+  Left `z14-dynamic` active. No fresh mic or high-volume speaker test.
 
 ## Deferred: one volume control before the effects
 
