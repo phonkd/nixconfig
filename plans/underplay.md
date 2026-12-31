@@ -77,6 +77,12 @@ with generation 221, the changes were confined to yuhtube, the Python
 environment for local romanization and the Zen Hei font for Chinese,
 Japanese and Korean lyrics. `blac` was offline during verification.
 
+The local authorization prompt expired before `z14` switched to 0.3.30.
+The system profile and active system remained on generation 221 (0.3.29).
+The open 0.3.28 process stayed stopped at 76.125 seconds with 13 queue
+entries and 27 cached songs. The 0.3.30 launchers and desktop entry passed
+validation in the built package. Activation is pending.
+
 ## Rollout
 
 Local `nixos-rebuild switch --impure` reads the desktop's hardware configuration
