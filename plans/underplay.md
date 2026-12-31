@@ -98,6 +98,17 @@ individual sessions but provide no proof of Google account ownership.
       from the existing manual pairing tunnel on 39091. No public proxy,
       persistent account database, Google OAuth credentials or fallback from
       verified enrollment.
+- [x] Applied Headscale policy `b7af94a` on `observability` on 2026-12-31.
+      The entire tailnet can reach `100.64.0.21:39092` over TCP, including
+      untagged clients, servers, agents and future enrollments. The INSECURE
+      impersonation risk applies to all of them.
+      The live filter on `206-dev` covered all 13 peers, up from three.
+      Seven hosts reached the relay. Two previously blocked hosts (`201-mono`
+      and `ext-mail`) registered test devices, discovered each other, exchanged
+      an invitation and a request/reply, then revoked both registrations.
+      The SSH policy was unchanged. Manual pairing on 39091 stayed blocked
+      from `201-mono`. Windows and Android were checked against the live
+      filter only.
 - [x] Verified the desktop Music account lookup with the signed-in profile and
       a mock relay. With synthetic accounts, the Java and Qt clients agreed on
       the identifier, rediscovered each other after grant expiry, transferred
@@ -136,8 +147,10 @@ individual sessions but provide no proof of Google account ownership.
       the playing song uninterrupted.
 - [ ] Check Music's account preference, incognito and audio handoffs on a phone.
 - [ ] **Before adding other users or exposing the relay publicly**, shut down
-      the temporary relay and remove this mode. Require verified Google
-      enrollment or explicit device approval. Discard all unverified sessions.
+      the temporary relay and remove this mode. Remove the `dev-vm:39092`
+      grant and update the tests in `modules/homelab/apps/headscale-policy.hujson`,
+      then check and apply the policy on `observability`. Require verified
+      Google enrollment or explicit device approval. Discard all unverified sessions.
 
 To switch from manual pairing, choose **Stop sharing** or **Forget paired
 phone** on desktop and **Forget computer** in Music. Keep Tailscale connected
@@ -152,6 +165,8 @@ Both run in the temporary `yuhtube` session on the `yuhtube-private` tmux
 socket. They stop on reboot. There is no automatic boot service or firewall
 change. To stop both, run `tmux -L yuhtube-private kill-session -t yuhtube`
 on `206-dev`. The 39091 pairing forward stays active.
+The Headscale access rule persists across reboots. Remove it when retiring the
+relay or reusing port 39092 for another service.
 
 To restart this temporary setup on `206-dev` with the deployed copy:
 
