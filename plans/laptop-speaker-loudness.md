@@ -1,6 +1,8 @@
 # Z14 speaker tuning and loudness
 
-**Status:** in progress — waiting for the UMIK-2 to reconnect. The October volume-control proposal is deferred.
+**Status:** done — measured and installed `z14-umik2` on 31 December 2026.
+`z14-dynamic` remains active and set to autoload until the listening comparison.
+The October volume-control proposal is deferred.
 
 **Where:** `nixconfig` (this plan), `~/work/tries/dsp/` (measurements and presets),
 `~/.local/share/easyeffects/` (local audition). No NixOS changes for this pass.
@@ -41,7 +43,7 @@ switcher and separate headphone, Bluetooth and Sonos settings.
   with `z14-dynamic`, relative to 500–2000 Hz. Treat these as historical
   comparisons; do not invert that curve into EQ.
 
-## UMIK-2 session · 29 December 2026
+## UMIK-2 session · 29–31 December 2026
 
 1. [x] Confirmed the attached **miniDSP UMIK-2, S/N 811-1254**. PipeWire
    advertises `alsa_input.usb-miniDSP_UMIK-2_00000-00.analog-stereo` at 48 kHz,
@@ -51,32 +53,61 @@ switcher and separate headphone, Bluetooth and Sonos settings.
 2. [x] Retrieved both [miniDSP files](https://www.minidsp.com/products/acoustic-measurement/umik-2)
    and checked `SERNO: 8111254` in each. Both files in
    `~/work/tries/dsp/calibration/` have 615 points from 10.054 to 20016.816 Hz.
-   Use `8111254.txt` when aimed at the laptop or `8111254_90deg.txt` when
-   upright. Keep the capsule at ear height, centred at the listening position,
-   with desk and lid angle fixed.
-3. [ ] **Recheck before playback.** After the restart the UMIK-2 disappeared
-   from USB and the default output switched to Bluetooth. No sweeps ran.
-   Require the exact UMIK-2 source, pause other playback and verify that
-   EasyEffects feeds the internal speaker port. Save the current route, volume,
-   bypass and preset for restoration. The Speakers autoload is
-   `z14-dynamic`: EQ (−19 dB, +21.34 dB at 81.83 Hz, +15.73 at 90.55 Hz) →
-   multiband (additional split at 4 kHz, −44 dB, 4:1; +18 dB wet) →
-   crystalizer → true-peak limiter (−1 dB). Keep those files as the fallback.
-4. [ ] Use `~/work/tries/dsp/measure.py` with `--mic-source` and a low pilot.
-   Measure left/right separately with `empty` and `z14-dynamic` at matched
-   settings. Record pre/post monitors to verify routing and levels. Reject
-   clipping, weak sync, low signal-to-noise or inconsistent repeats. Keep raw
-   WAVs temporary and local. The script's plots are uncalibrated: subtract the
-   mic response interpolated in log frequency from the mic trace only, then
-   normalise to 500–2000 Hz. Report relative dB, without claiming absolute SPL.
-5. [ ] Make a separate `z14-umik2` preset. Address broad repeatable deviations
-   shared by both channels. Avoid boosting nulls or extending bass below the
-   measured useful range. Preserve headroom and the final limiter. Recheck
-   against the baseline at two input levels with the mic fixed. A sweep through
-   dynamics describes that stimulus and level only.
-6. [ ] Restore volume and initial runtime state. Keep the Speakers autoload
-   unchanged pending listening feedback. To undo an audition, load
-   `z14-dynamic` again. Leave all other routes and the default mic alone.
+   Assumed the mic faced the laptop and used `8111254.txt` (0°). Position
+   and angle were not independently verified. If it was upright, reprocess
+   the saved uncalibrated traces with `8111254_90deg.txt`. The same correction
+   cancels in differences between presets at a fixed position.
+3. [x] On 31 December the mic reconnected. Verified the internal speaker port,
+   no other playback, and EasyEffects with bypass off. Used
+   `~/work/tries/dsp/measure.py` with the explicit UMIK-2 source, playback to
+   `easyeffects_sink`, and monitors before and after processing. Rejected the
+   quiet 25% pilot because the sync markers were too weak.
+4. [x] Recorded separate 4 s logarithmic sweeps per channel, 55 Hz–17 kHz,
+   45% hardware, stream gain 1.0. Ran `empty` at amplitude 0.12, then compared
+   `z14-dynamic` and `z14-umik2` at 0.12 and 0.24, repeating 0.24 in reverse
+   order. All seven accepted runs passed the sync and clipping checks.
+5. [x] Applied the factory response to the mic traces only: interpolate on a
+   log-frequency axis, apply the same Gaussian smoothing as `measure.py`
+   (σ = 1/6 octave), subtract in dB and reference each channel to its
+   500 Hz–2 kHz mean. Kept the response data and removed the temporary WAVs.
+6. [x] Installed `~/.local/share/easyeffects/output/z14-umik2.json` and saved
+   an identical copy in `~/work/tries/dsp/presets/`. Restored `z14-dynamic`
+   and the original 100% hardware setting. Autoload and default mic unchanged.
+
+### Preset and results
+
+The old +21.34 dB at 81.83 Hz and +15.73 dB at 90.55 Hz consumed headroom
+where the measured fundamental was weak. Removed the boosts below 100 Hz.
+The new linked EQ bells are **Hz / gain in dB / Q**:
+
+```text
+126 / +2 / 4.36     170 / +8 / 2.6      255 / +6.5 / 2.6    345 / +2 / 3.2
+570 / −3 / 3.2      1680 / −0.65 / 4.36 3211 / +3.5 / 4.36  4800 / +3 / 3.2
+7250 / +6 / 4.36    9500 / +6 / 4.36
+```
+
+Raised the 4 kHz compressor band's threshold from −44 to −42 dB. Kept the
+−19 dB input pad, multiband +18 dB wet gain, crystalizer and final −1 dB
+true-peak limiter. The table averages left and right in dB. Positive numbers
+mean more energy relative to the midrange with `z14-umik2`.
+
+| Band | 0.12 input | 0.24 input, two-run mean |
+| --- | ---: | ---: |
+| 200–250 Hz | +4.3 dB | +4.5 dB |
+| 250–350 Hz | +4.9 dB | +4.7 dB |
+| 500–700 Hz | −1.1 dB | −1.0 dB |
+| 2.8–3.5 kHz | −0.9 dB | −0.9 dB |
+| 4.2–5.3 kHz | +2.0 dB | +2.2 dB |
+
+The 250–350 Hz shift repeated at +4.67 and +4.64 dB. Post-effects sample
+peaks at 0.24 fell from −1.00 to −3.27 dBFS. These are sweep results at one
+position; the bass below 160 Hz was too noisy to use for fine tuning. Music
+and higher hardware levels still need a listening check.
+
+**Data:** `~/work/tries/dsp/measurements/2026-12-31-umik2/` contains the
+calibrated response JSONs, `uncalibrated/` and `z14-umik2-comparison.png`.
+For an A/B at a comfortable speaker volume, use `easyeffects -l z14-umik2`
+and `easyeffects -l z14-dynamic`. Keep headphones off the speaker preset.
 
 ## Deferred: one volume control before the effects
 
