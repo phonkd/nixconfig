@@ -1,8 +1,8 @@
 # Z14 speaker tuning and loudness
 
-**Status:** done — `z14-dynamic` remains the preferred preset and Speakers
-autoload. Installed `z14-dynamic-split` for comparison on 31 December 2026.
-The October volume-control proposal is deferred.
+**Status:** done — `z14-dynamic-split` is the preferred preset and built-in
+Speakers autoload as of 31 December 2026. Volume-aware DSP experiments now
+live in `~/git/z14-audio/plans/`. There is no NixOS rollout in this change.
 
 **Where:** `nixconfig` (this plan), `~/work/tries/dsp/` (measurements and presets),
 `~/.local/share/easyeffects/` (local audition). No NixOS changes for this pass.
@@ -282,7 +282,22 @@ true-peak limiter at 48 kHz. They omit the crystalizer, speakers and room.
   The installed and local preset copies have SHA-256 prefix `32737a7debd7`.
   Left `z14-dynamic` active. No fresh mic or high-volume speaker test.
 
-## Deferred: one volume control before the effects
+### Default and project handoff · 31 December 2026
+
+The listener liked `z14-dynamic-split` and approved making it the default.
+Changed only `preset-name` in the existing EasyEffects
+`autoload/output/alsa_output.pci-0000_63_00.6.analog-stereo:Speakers.json`.
+Verified the active preset, bypass off and both other output mappings unchanged.
+To roll back the association, set that field to `z14-dynamic`.
+
+**Repos:** `~/git/z14-audio` owns the tuning work, evidence, tests and plans.
+`nixconfig` retains this history and any future host integration. Start the
+new project by freezing the accepted preset and measurements, testing an
+isolated gain path and comparing bounded loudness curves offline. Keep the
+working output path unchanged during experiments. Any host rollout needs a
+speaker-only route, tested volume handoff and rollback, and a separate plan here.
+
+## Original proposal: one volume control before the effects
 
 The October design (`3bdea9b`) aimed to make Super+M, the media keys and the
 OSD drive pre-effects gain. A new EQ preset alone cannot move the system fader.
