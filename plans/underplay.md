@@ -1,6 +1,6 @@
 # yuhtube (Underplay) on NixOS desktops
 
-**Repo:** nixconfig · **Status:** done
+**Repo:** nixconfig · **Status:** Desktop packaging complete; temporary discovery is single-user only.
 
 ## Goal
 
@@ -81,7 +81,8 @@ The local authorization prompt expired before `z14` switched to 0.3.30.
 The system profile and active system remained on generation 221 (0.3.29).
 The open 0.3.28 process stayed stopped at 76.125 seconds with 13 queue
 entries and 27 cached songs. The 0.3.30 launchers and desktop entry passed
-validation in the built package. Activation is pending.
+validation in the built package. The next observed generation on `z14` was
+222 (0.3.31), with both the active system and the saved profile pointing to it.
 
 ## Temporary Music account discovery — INSECURE (single user only)
 
@@ -102,7 +103,8 @@ individual sessions but provide no proof of Google account ownership.
       the identifier, rediscovered each other after grant expiry, transferred
       both ways and disconnected through the live tailnet relay. Separate
       tests cover account switching, stale callbacks and sign-out.
-- [x] Built yuhtube 0.3.32 and published signed
+- [x] Released [yuhtube 0.3.32](https://git.home.phonkd.net/phonkd/underplay/releases/tag/v0.3.32)
+      (`49d09db`) and published signed
       [Underplay Connect 1.4.0](https://s3.phonkd.net/underplay/underplay-connect-1.4.0.mpp).
       Verified patching in both source orders on Music 9.35.54.
 - [x] Published signed [Underplay Connect 1.4.1](https://s3.phonkd.net/underplay/underplay-connect-1.4.1.mpp).
@@ -110,6 +112,17 @@ individual sessions but provide no proof of Google account ownership.
       Verified both patch orders and the public signature. The packaged Linux
       client and the Android session with simulated Music controls accepted a
       fresh invitation and discarded one delayed across disconnect.
+- [x] Checked the 0.3.32 desktop picker with a test pairing and two synthetic
+      Music accounts. Manual pairing survived launch and exit. Only after **Forget
+      paired phone** and explicit opt-in did the matching phone appear.
+      **Play here** sent one invitation. Disabling matching removed the
+      registration and saved preference. The real pairing was left in place.
+- [x] Tested the 1.4.1 extension in an Android 15 emulator with the Linux
+      package and the installed Windows build under Wine. The actual Android
+      foreground service used simulated Music controls. Process restart, account
+      switching, both handoffs and a fresh invitation with the screen off
+      passed. Incognito retired the old session. Opting out left no registrations
+      on the isolated relay.
 - [ ] Check Music's account preference, incognito and audio handoffs on a phone.
 - [ ] **Before adding other users or exposing the relay publicly**, shut down
       the temporary relay and remove this mode. Require verified Google
@@ -141,6 +154,16 @@ tmux -L yuhtube-private new-window -d -t yuhtube -n tailnet \
 ```
 
 ## Rollout
+
+On 2026-12-31, the normal `--impure --refresh --no-write-lock-file` lookup
+selected 0.3.32 on both `z14` and `blac`. The full `z14` build matched the
+explicit `v0.3.32` build at the same nixconfig revision. Both `yuhtube` and
+`underplay` resolved to the release and the desktop entry validated.
+`flake.lock` was unchanged. `nix store diff-closures` against generation 222
+reported only `underplay` and `underplay-ui` changing from 0.3.31 to 0.3.32.
+Activation still needs administrator authentication on `z14`. `blac` was
+offline. Until activation, `./result/bin/yuhtube` in the underplay checkout
+starts the verified release. Close an existing player before launching it.
 
 Local `nixos-rebuild switch --impure` reads the desktop's hardware configuration
 and Forgejo's latest stable release. When the release is newer than the lock,
