@@ -55,6 +55,15 @@ on `PATH` resolved to 0.3.28. The installed desktop entry passed validation
 and launches `yuhtube`. The running player and its backend stayed open through
 the switch. `blac` was offline; only its package selection was verified.
 
+## Verified 2026-12-31
+
+Both desktops selected [yuhtube 0.3.29](https://git.home.phonkd.net/phonkd/underplay/releases/tag/v0.3.29)
+(`fad3a59`) with `--impure --refresh` and an unchanged lock. This release
+automatically prepares songs on screen and up to 20 Home mix starters.
+The normal `z14` build matched the preview from the exact tagged commit.
+Compared with generation 220, only `underplay` and `underplay-ui` changed.
+`blac` was offline, so its running system could not be updated.
+
 ## Rollout
 
 Local `nixos-rebuild switch --impure` reads the desktop's hardware configuration
