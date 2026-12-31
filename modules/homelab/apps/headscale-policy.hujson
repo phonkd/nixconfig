@@ -35,6 +35,10 @@
     {"action": "accept", "src": ["tag:trusted"], "dst": ["*:*", "home-lan:*", "autogroup:internet:*"]},
     // Web via traefik, home.phonkd.net split DNS (modules/dns.nix), exit node.
     {"action": "accept", "src": ["autogroup:member"], "dst": ["tag:gateway:53,443", "autogroup:internet:*"]},
+    // INSECURE: temporary yuhtube discovery for every tailnet node, including
+    // new enrollments. Remove before adding users or reusing this port.
+    // Manual pairing on 39091 stays restricted. See plans/underplay.md.
+    {"action": "accept", "src": ["*"], "proto": "tcp", "dst": ["dev-vm:39092"]},
     // Alloy push (observability.nix), 201's traefik OTLP + crowdsec Loki tail,
     // Hermes' Mimir API. ext-mail ships over the Hetzner private network.
     {"action": "accept", "src": ["tag:homelab", "tag:agent"], "dst": ["tag:obs:3100,9009"]},
@@ -70,11 +74,12 @@
   // Every src must match a node, so keep one untagged device enrolled (or
   // drop the autogroup:member entry).
   "tests": [
-    {"src": "tag:trusted", "accept": ["tag:server:22", "tag:obs:3100", "192.168.3.201:443"]},
+    {"src": "tag:trusted", "accept": ["tag:server:22", "tag:obs:3100", "192.168.3.201:443", "dev-vm:39091", "dev-vm:39092"]},
+    {"src": "tag:server", "accept": ["dev-vm:39092"], "deny": ["dev-vm:39091", "dev-vm:39093"]},
     {
       "src": "autogroup:member",
-      "accept": ["tag:gateway:443", "tag:gateway:53"],
-      "deny": ["tag:gateway:22", "tag:server:22", "tag:obs:3000", "tag:obs:3100", "192.168.3.201:443", "dev-vm:8790"],
+      "accept": ["tag:gateway:443", "tag:gateway:53", "dev-vm:39092"],
+      "deny": ["tag:gateway:22", "tag:server:22", "tag:obs:3000", "tag:obs:3100", "192.168.3.201:443", "dev-vm:8790", "dev-vm:39091", "dev-vm:39093"],
     },
     {
       "src": "tag:agent",
