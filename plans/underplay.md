@@ -70,6 +70,13 @@ commands and the validated desktop entry now point to 0.3.29. The open
 0.3.28 player kept its 13-song queue, stopped position and 27 cached
 tracks through the switch. It will load 0.3.29 on the next launch.
 
+Both configurations then selected [yuhtube 0.3.30](https://git.home.phonkd.net/phonkd/underplay/releases/tag/v0.3.30)
+(`2e8b4b4`) using `--impure --refresh` with no change to `flake.lock`.
+The normal `z14` build matched the preview from the exact tag. Compared
+with generation 221, the changes were confined to yuhtube, the Python
+environment for local romanization and the Zen Hei font for Chinese,
+Japanese and Korean lyrics. `blac` was offline during verification.
+
 ## Rollout
 
 Local `nixos-rebuild switch --impure` reads the desktop's hardware configuration
