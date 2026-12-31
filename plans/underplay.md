@@ -123,6 +123,17 @@ individual sessions but provide no proof of Google account ownership.
       switching, both handoffs and a fresh invitation with the screen off
       passed. Incognito retired the old session. Opting out left no registrations
       on the isolated relay.
+- [x] Verified the published Windows installer from Forgejo run 83 (SHA-256
+      `2e8d97d41b0731e9eccfb4bf062cbed7e68408cb1689e0f3d1b3da653c4870e7`).
+      The 0.3.30 upgrade under Wine retained the queue and settings. Four
+      forced exits preserved offline replay. The device picker worked on
+      a clean install and after explicitly forgetting a test pairing.
+- [x] With discovery enabled and delayed, simulated Music pages, Linux and
+      Windows under Wine buffered 22.42 seconds for each of five upcoming
+      songs. Only the selected song played. Both clients skipped through all
+      five without new navigations, first from memory and in a separate run
+      from complete cached files. Relay restart and account switching left
+      the playing song uninterrupted.
 - [ ] Check Music's account preference, incognito and audio handoffs on a phone.
 - [ ] **Before adding other users or exposing the relay publicly**, shut down
       the temporary relay and remove this mode. Require verified Google
