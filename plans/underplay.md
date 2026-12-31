@@ -83,6 +83,51 @@ The open 0.3.28 process stayed stopped at 76.125 seconds with 13 queue
 entries and 27 cached songs. The 0.3.30 launchers and desktop entry passed
 validation in the built package. Activation is pending.
 
+## Temporary Music account discovery — INSECURE (single user only)
+
+The desktop and Underplay Connect use the active Music account without
+another Google login, a QR code or device approval. After one opt-in per
+installation, each client reports the same SHA-256 digest of the normalized
+Google email. The relay trusts that claim. **Anyone who can reach the relay
+and guess the email or copy the digest can impersonate the account, see
+devices and queue data, and control playback.** Device tokens identify
+individual sessions but provide no proof of Google account ownership.
+
+- [x] Keep this relay on the private tailnet (`206-dev`, TCP 39092), separate
+      from the existing manual pairing tunnel on 39091. No public proxy,
+      persistent account database, Google OAuth credentials or fallback from
+      verified enrollment.
+- [x] Verified the desktop Music account lookup with the signed-in profile and
+      a mock relay. With synthetic accounts, the Java and Qt clients agreed on
+      the identifier, rediscovered each other after grant expiry, transferred
+      both ways and disconnected through the live tailnet relay. Separate
+      tests cover account switching, stale callbacks and sign-out.
+- [x] Built yuhtube 0.3.32 and published signed
+      [Underplay Connect 1.4.0](https://s3.phonkd.net/underplay/underplay-connect-1.4.0.mpp).
+      Verified patching in both source orders on Music 9.35.54.
+- [ ] Check Music's account preference, incognito and audio handoffs on a phone.
+- [ ] **Before adding other users or exposing the relay publicly**, shut down
+      the temporary relay and remove this mode. Require verified Google
+      enrollment or explicit device approval. Discard all unverified sessions.
+
+On `206-dev` the Python process listens only on `127.0.0.1:39092`. A
+foreground Tailscale Serve forward makes it reachable at `100.64.0.21:39092`.
+Both run in the temporary `yuhtube` session on the `yuhtube-private` tmux
+socket. They stop on reboot. There is no automatic boot service or firewall
+change. To stop both, run `tmux -L yuhtube-private kill-session -t yuhtube`
+on `206-dev`. The 39091 pairing forward stays active.
+
+To restart this temporary setup on `206-dev` with the deployed copy:
+
+```sh
+cd ~/.local/share/yuhtube-insecure
+tmux -L yuhtube-private new-session -d -s yuhtube -n relay \
+  -e DEVICE_RELAY_INSECURE=1 -e DEVICE_RELAY_ORIGIN=http://100.64.0.21:39092 \
+  ./runtime/bin/python -I -B device_relay.py
+tmux -L yuhtube-private new-window -d -t yuhtube -n tailnet \
+  sudo -n tailscale serve --tcp=39092 tcp://127.0.0.1:39092
+```
+
 ## Rollout
 
 Local `nixos-rebuild switch --impure` reads the desktop's hardware configuration
