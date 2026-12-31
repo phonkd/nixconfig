@@ -1,9 +1,8 @@
 # Z14 speaker tuning and loudness
 
-**Status:** done — measured and installed `z14-adaptive` on 31 December 2026.
-Restored `z14-umik2-listening` for playback. `z14-dynamic` remains the Speakers
-autoload pending a listening comparison. The October volume-control proposal
-is deferred.
+**Status:** done — measured `z14-adaptive` and installed a warmer variant
+`z14-adaptive-warm` for comparison on 31 December 2026. `z14-dynamic` remains
+the Speakers autoload. The October volume-control proposal is deferred.
 
 **Where:** `nixconfig` (this plan), `~/work/tries/dsp/` (measurements and presets),
 `~/.local/share/easyeffects/` (local audition). No NixOS changes for this pass.
@@ -244,6 +243,20 @@ needed to judge the trade-off. No ML model was trained on this single setup.
 capture names `fast*` refer to the final settings; `adaptive*` in the
 raw metadata refers to the slower prototype. Use `analysis_preset` and
 `preset_sha256` in the calibrated results to identify each version.
+
+### Listening feedback · 31 December 2026
+
+`z14-adaptive` sounded **thin but clean**. For `z14-adaptive-warm`, kept the
+440 Hz split, high-pass, detectors, timing, ratios and limiter. Added 2 dB
+makeup to 155–440 Hz and reduced wet gain from +18 to +16.5 dB. This gives
+that band a nominal +0.5 dB and trims the rest by 1.5 dB. Compare at similar
+vocal loudness. Both local preset copies have SHA-256 prefix `81228e4e9d5e`.
+
+An offline LSP EQ and multiband test at 48 kHz gave 1.9–2.0 dB more 254 Hz
+relative to 1327 Hz across the three input levels. The midrange tone changed
+by less than 0.01 dB during the bursts. This check stopped before the
+crystalizer and limiter. No speaker playback, mic capture or autoload changes
+for this variant. Listening comparison pending.
 
 ## Deferred: one volume control before the effects
 
