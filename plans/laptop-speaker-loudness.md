@@ -1,7 +1,7 @@
 # Z14 speaker tuning and loudness
 
-**Status:** first pass done — measured and installed `z14-umik2` on 31 December 2026.
-`z14-dynamic` remains active and set to autoload pending an ear-height check.
+**Status:** done — measured and installed `z14-umik2-listening` on 31 December 2026.
+`z14-dynamic` remains active and set to autoload pending a listening comparison.
 The October volume-control proposal is deferred.
 
 **Where:** `nixconfig` (this plan), `~/work/tries/dsp/` (measurements and presets),
@@ -72,7 +72,7 @@ switcher and separate headphone, Bluetooth and Sonos settings.
    an identical copy in `~/work/tries/dsp/presets/`. Restored `z14-dynamic`
    and the original 100% hardware setting. Autoload and default mic unchanged.
 
-### Placement check before choosing the default
+### First measurement position
 
 The photo supplied after the sweeps shows the mic aimed toward the laptop,
 with its tip low over the palm rest near the space bar. If the sweeps used
@@ -82,13 +82,7 @@ Changing calibration files cannot correct for placement. The A/B differences
 still describe that position, and the digital peak measurements are independent
 of the mic.
 
-For the next comparison, put the capsule where the centre of the listener's
-head normally is, at seated ear height. Aim it at the middle of the laptop
-and keep the 0° file. Leave the desk and lid angle unchanged. Repeat both
-presets at the same settings, then check 10 cm either side before adjusting
-the treble. Keep these runs separate from the first set.
-
-### Preset and results
+### First preset and results
 
 The old +21.34 dB at 81.83 Hz and +15.73 dB at 90.55 Hz consumed headroom
 where the measured fundamental was weak. Removed the boosts below 100 Hz.
@@ -122,6 +116,45 @@ and higher hardware levels still need a listening check.
 calibrated response JSONs, `uncalibrated/` and `z14-umik2-comparison.png`.
 For an A/B at a comfortable speaker volume, use `easyeffects -l z14-umik2`
 and `easyeffects -l z14-dynamic`. Keep headphones off the speaker preset.
+
+## Raised tripod · 31 December 2026
+
+The second photo shows the laptop on the floor and the mic raised farther
+away, closer to the usual listening position. Used the same 0° file. With
+`z14-umik2` at 45% and 0.24 input, 5–8 kHz measured **5.3 dB higher** than
+in the first setup. The supporting surface and reflections may also differ.
+Keep the treble EQ unchanged until checking more than one listening position.
+
+- Switched from `performance` to `power-saver` (`quiet`). Both ASUS fan
+  readings were 0 RPM at each retake. Discarded the two interrupted takes
+  and excluded two more with weak sync. Removed temporary recordings.
+- Kept nine stereo runs: each preset twice at 45% hardware / 0.24 input
+  and once at 56% / 0.12. The higher hardware setting improved sync for the
+  quieter source. Compare presets within each pair of settings. The smallest
+  sweep margin over the recorded lead-in was 23.4 dB across the four bands
+  checked (200–350, 500–2000, 2000–3500 and 5000–8000 Hz).
+- `z14-umik2-listening` changes just two linked EQ bells from `z14-umik2`:
+  **1320 Hz, −1.6 dB, Q 2.6** and **2220 Hz, +1.5 dB, Q 2.3**. This reduces
+  the peak and partly fills the dip in the vocal range. The limiter is unchanged.
+
+Mean relative dB at 45%, using the same calibration and reference as above:
+
+| Band | `z14-dynamic` | `z14-umik2` | `z14-umik2-listening` |
+| --- | ---: | ---: | ---: |
+| 250–350 Hz | −6.77 | −2.16 | −1.90 |
+| 1.2–1.45 kHz | +1.99 | +2.52 | +1.85 |
+| 2–2.5 kHz | −5.72 | −5.66 | −4.16 |
+| 5–8 kHz | −13.00 | −10.99 | −10.66 |
+
+The new preset's two 45% runs differed by a median 0.05 dB over 200 Hz–8 kHz.
+The post-effects sample peak was −3.27 dBFS. These figures describe the test
+sweeps. They do not establish a listening preference or a safe maximum volume.
+
+**Data:** `~/work/tries/dsp/measurements/2026-12-31-listening/` holds the
+calibrated and uncalibrated responses and `z14-listening-comparison.png`.
+The preset is installed locally and copied to `~/work/tries/dsp/presets/`.
+Restored `performance`, the original 100% volume and `z14-dynamic`. Lower
+volume before auditioning `easyeffects -l z14-umik2-listening` on speakers.
 
 ## Deferred: one volume control before the effects
 
