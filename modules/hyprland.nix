@@ -202,6 +202,7 @@ let
               { leaf = "workspaces"; enabled = true; speed = 5; bezier = "default"; } ];
             window_rule = [ { match.class = ".*"; suppress_event = "maximize"; }
               { match.title = "(Authentication Required)"; float = true; stay_focused = true; }
+              { match = { class = "^zen$"; initial_title = "^Little Zen$"; }; float = true; }
               { match.class = "^com\\.gabm\\.satty$"; float = true; } ];
             layer_rule = { match.namespace = "^caelestia-.*"; blur = true; ignore_alpha = 0.3; };
             bind = builtins.filter (b: !usesHy3 b) keybinds;
