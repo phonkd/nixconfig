@@ -238,10 +238,10 @@
         inherit (pkgs.stdenv.hostPlatform) system;
         config.allowUnfreePredicate = pkg: lib.getName pkg == "spotify";
       };
-      spotifastVersion = "0.18.0";
+      spotifastVersion = "0.19.0";
       spotifastSrc = pkgs.fetchurl {
         url = "https://github.com/crmne/spotifast/releases/download/v${spotifastVersion}/spotifast-${spotifastVersion}-x86_64.AppImage";
-        hash = "sha256-UH9rAbU0eqsDwRthc2VBReaRD+hiRDN+29JXEowCNKs=";
+        hash = "sha256-H9EFRIUmNNP5bwqhJdOGdXogfVPNFxsa4PzffyeYiFs=";
       };
       spotifastExtracted = pkgs.appimageTools.extract {
         pname = "spotifast";
@@ -461,26 +461,26 @@
             appId = "ai.storyteller.wordcraft";
             # Upstream release bundles; keep the checksums in both fields so
             # fetchurl verifies them and nix-flatpak detects version changes.
-            sha256 = "0af20ce3a0c5c99850361e37de44b3396d6993fbf9d96d1f1f8735de6926362f";
+            sha256 = "f4b74045261cc7e48f4885d35252a1c4a35847b20feb76100ab0b6fd80a9ba31";
             bundle = toString (pkgs.fetchurl {
-              url = "https://github.com/storytold/wordcraft/releases/download/v0.21.0-nightly.20261221.50747801072.1.g8edd3f0ab674/wordcraft-0.21.0-nightly.20261221.50747801072.1.g8edd3f0ab674-linux-x86_64.flatpak";
-              sha256 = "0af20ce3a0c5c99850361e37de44b3396d6993fbf9d96d1f1f8735de6926362f";
+              url = "https://github.com/storytold/wordcraft/releases/download/v0.22.0-nightly.20261228.52260235729.1.g8f27e9b2081e/wordcraft-0.22.0-nightly.20261228.52260235729.1.g8f27e9b2081e-linux-x86_64.flatpak";
+              sha256 = "f4b74045261cc7e48f4885d35252a1c4a35847b20feb76100ab0b6fd80a9ba31";
             });
           }
           {
             appId = "ai.storyteller.gridcraft";
-            sha256 = "ea35da2ac827427ad5995abb9a801558b14aa9a78f338289a924150a02662f52";
+            sha256 = "ffa8312da0e77119b3d5d7ccab3a36290b1a354281e8a85d8ad99173392dd532";
             bundle = toString (pkgs.fetchurl {
-              url = "https://github.com/storytold/gridcraft/releases/download/v0.20.0-nightly.20261217.49968391393.1.g8011cdda74a8/gridcraft-0.20.0-nightly.20261217.49968391393.1.g8011cdda74a8-linux-x86_64.flatpak";
-              sha256 = "ea35da2ac827427ad5995abb9a801558b14aa9a78f338289a924150a02662f52";
+              url = "https://github.com/storytold/gridcraft/releases/download/v0.20.0-nightly.20261229.52442841470.1.g0b81913c105f/gridcraft-0.20.0-nightly.20261229.52442841470.1.g0b81913c105f-linux-x86_64.flatpak";
+              sha256 = "ffa8312da0e77119b3d5d7ccab3a36290b1a354281e8a85d8ad99173392dd532";
             });
           }
           {
             appId = "ai.storyteller.deckcraft";
-            sha256 = "c90c4fd55f120ce9c2dcf527eab4160e4d121bbee9607cf0958067fd5da42760";
+            sha256 = "498e807ed29b01ae3e09018c500128f9351726d3845ba9cd97138a662ed882b9";
             bundle = toString (pkgs.fetchurl {
-              url = "https://github.com/storytold/deckcraft/releases/download/v0.20.0-nightly.20261221.50705357076.1.g3551bfe16af9/deckcraft-0.20.0-nightly.20261221.50705357076.1.g3551bfe16af9-linux-x86_64.flatpak";
-              sha256 = "c90c4fd55f120ce9c2dcf527eab4160e4d121bbee9607cf0958067fd5da42760";
+              url = "https://github.com/storytold/deckcraft/releases/download/v0.21.0-nightly.20261229.52422558183.1.g4daa5f9d6bdd/deckcraft-0.21.0-nightly.20261229.52422558183.1.g4daa5f9d6bdd-linux-x86_64.flatpak";
+              sha256 = "498e807ed29b01ae3e09018c500128f9351726d3845ba9cd97138a662ed882b9";
             });
           }
         ];
